@@ -9,6 +9,9 @@ PostgreSQL. Los microservicios y el bus de eventos de `docs/02-arquitectura.md` 
 Núcleo de punta a punta: subir CV → confirmar skills → radar y score → postular → stepper → el reclutador cambia el estatus.
 Change `add-accounts-jobs-notifications`: registro y login con contraseña, perfil del candidato, gestión e importación
 (CSV/JSON/PDF) de vacantes, cierre (soft delete) y notificaciones in-app + email, landing page.
+Change `add-recruiter-chat`: chat candidato ↔ reclutador por vacante (`src/modules/chat`, esquema `chat`, migración 0005) con
+asistente **determinista** (sin LLM), escalamiento `#Reclutador`, adjuntos validados por magic bytes y widget con sonidos.
+El asistente nunca promete decisiones de contratación (regla 5); pasarlo a LLM requiere un change aprobado (regla 7).
 
 | Ruta | Qué es |
 |---|---|

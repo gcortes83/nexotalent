@@ -125,3 +125,24 @@ export interface JobFacets {
   urgent?: number;
 }
 export interface JobSearchResult { items: Job[]; total: number; page: number; pageSize: number; facets: JobFacets }
+
+// ── Chat candidato ↔ reclutador (change add-recruiter-chat) ─────────────────
+export type ChatSender = 'candidate' | 'bot' | 'recruiter' | 'system';
+export type ChatMessageKind = 'text' | 'attachment' | 'contact' | 'escalation';
+export interface ChatConversation {
+  id: string; jobId: string; jobTitle: string; organizationName: string; candidateName: string;
+  /** `escalated`: atiende una persona (#Reclutador); el asistente ya no responde. */
+  status: 'bot' | 'escalated';
+  /** Alerta #Reclutador sin atender (solo relevante para reclutadores). */
+  needsRecruiter: boolean;
+  /** Mensajes sin leer del lado de quien consulta. */
+  unreadCount: number;
+  lastMessageAt: string | null; lastMessagePreview: string | null; lastSender: ChatSender | null;
+}
+export interface ChatConversationList { items: ChatConversation[]; unreadCount: number; needsRecruiterCount: number }
+export interface ChatAttachment { id: string; fileName: string; contentType: string; kind: 'image' | 'document'; sizeBytes: number }
+export interface ChatContact { name: string; email: string; phone: string | null }
+export interface ChatMessage {
+  id: string; conversationId: string; sender: ChatSender; kind: ChatMessageKind;
+  text: string | null; attachment: ChatAttachment | null; contact: ChatContact | null; createdAt: string;
+}

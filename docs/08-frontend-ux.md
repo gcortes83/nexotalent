@@ -115,6 +115,45 @@ Usuarios, organizaciones, vacantes, candidatos (CRUD, suspensión, *impersonatio
 - **Responsivo**: cortes 480/720/1024 px, menú plegable, `table--stack`, inputs de 16 px; auditoría `tests/e2e/responsive.spec.ts`.
 - **Soft skills** en verde (`--nx-soft: #34d399`) en radares, perfil y formulario.
 - **Notificaciones**: `NotificationWatcher` (polling 10 s) + `Toast`; marcas `ApplicationMarks`.
+- **Chat con el reclutador** (`ChatWidget`, change `add-recruiter-chat`): ver §7.
 - **Footer** con placeholders (`site.ts`), textos legales en 2 líneas y la sección de apps móviles ocultable (`MobileAppsSection`, `nexo.hideApps`; URLs provisionales).
 - **Movimiento**: todo se desactiva con `prefers-reduced-motion`. JS inicial < 180 KB gzip.
 
+
+## 7. Chat candidato ↔ reclutador (`ChatWidget`, change `add-recruiter-chat`, 17/12/2026)
+
+Diseño basado en el mock de [`docs/chat/`](chat/): un botón flotante **abajo a la derecha** que abre el panel del chat.
+
+```text
+                                   ┌──────────────────────────────────────┐
+                                   │ ← Chat de NexoTalent        🔔  ×    │  encabezado (silenciar / cerrar)
+                                   │ Backend Engineer · Fintech Ejemplo   │  vacante · «Atiende una persona»
+                                   │┌────────────────────────────────────┐│
+                                   ││ Asistente ✦ · 12:00                ││  asistente (borde cian)
+                                   ││ ¡Hola! … Escribe #Reclutador …     ││
+                                   ││        #Reclutador  (marca de agua)││  opacidad 6 %, rotada
+                                   ││             Tú · 12:01  ¿Sueldo?   ││  propio (violeta, a la derecha)
+                                   ││  Avisamos al equipo …  (sistema)   ││  escalamiento (ámbar, centrado)
+                                   │└────────────────────────────────────┘│
+                                   │ Escribe #Reclutador para hablar …    │  pista permanente
+                                   │ 📎 👤 [Escribe un mensaje…  ] Enviar │  adjuntar · contacto · texto
+                                   └──────────────────────────────────────┘
+ ┌───────────────────────────────────────────────┐
+ │ 💬 ¿Dudas sobre una vacante? … #Reclutador  × │  burbuja de bienvenida (solo candidatos)
+ └───────────────────────────────────────────────┘                    ┌────┐
+                                                                      │ 💬 │② contador de no leídos
+                                                                      └────┘
+```
+
+| Elemento | Comportamiento |
+|---|---|
+| Lanzador | Botón fijo de 60 px (`right/bottom: 20px`, `z-index: 60`), `aria-label` «Abrir chat», contador rojo con `aria-label` «N mensajes sin leer»; para reclutadores pulsa (`chat-badge--alert`) si hay alertas `#Reclutador` |
+| Burbuja de bienvenida | Solo candidatos; explica el asistente y `#Reclutador`; al cerrarla se recuerda (`nexo.chatTeaserDismissed`) |
+| Lista | Candidato: «vacante · empresa»; reclutador: «candidato · vacante», con la conversación que pide reclutador resaltada en ámbar («🔔 Pide hablar con un reclutador») |
+| Conversación | `role="log"` con `aria-live="polite"`, **marca de agua «#Reclutador»** («#Recruiter» en inglés) y pista fija bajo el log; Enter envía y Shift+Enter hace salto de línea |
+| Adjuntos y contacto | 📎 abre el selector (PNG, JPG, WEBP, PDF, TXT, máx. 5 MB); las imágenes se ven en línea (se descargan con el token como *blob*); 👤 abre un formulario prellenado con nombre y correo (teléfono opcional) |
+| Sonidos | Web Audio API, sin archivos: **notificación** (alerta `#Reclutador` nueva, dos tonos 660 → 990 Hz) y **mensaje nuevo** (un tono de 520 Hz). Decide `soundFor(prev, next)`; la primera carga no suena; botón 🔔/🔕 «Silenciar sonidos», recordado en `nexo.chatMuted` |
+| Apertura desde la vacante | «💬 Preguntar sobre esta vacante» en `/jobs/:jobId` emite `nexo:open-chat` con `{ jobId }`; el widget abre o reutiliza la conversación |
+| Tiempo real | Polling de 4 s con TanStack Query (la lista siempre; los mensajes solo con la conversación abierta). WebSocket en v2 |
+| Responsivo | En ≤ 480 px el panel ocupa el ancho (8 px de margen) y casi todo el alto; los toasts suben a 92 px para no encimarse con el lanzador |
+| Accesibilidad | Panel `role="dialog"` «Chat de NexoTalent», botones con `aria-label`; `prefers-reduced-motion` desactiva las animaciones |

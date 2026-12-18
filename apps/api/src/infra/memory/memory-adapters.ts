@@ -4,7 +4,8 @@ import type { Job } from '../../modules/jobs/domain/job.js';
 import type { User } from '../../modules/identity/domain/user.js';
 import type { MatchResult } from '../../modules/matching/domain/types.js';
 import type { Notification } from '../../modules/notifications/domain/notification.js';
-import type { CachedMatch, Deps, EmailSender } from '../../ports.js';
+import { isUnreadFor, type ChatMessage, type Conversation } from '../../modules/chat/domain/chat.js';
+import type { CachedMatch, ChatAttachmentFile, Deps, EmailSender } from '../../ports.js';
 import type { Clock } from '../../shared/clock.js';
 import { ConflictError, PreconditionFailedError } from '../../shared/errors.js';
 import type { SeedData } from '../../seed/seed-data.js';
@@ -19,6 +20,11 @@ export function createMemoryDeps(seed: SeedData, clock: Clock, email: EmailSende
   const passwords = new Map(Object.entries(seed.passwordHashes ?? {}));
   const organizations = new Map(seed.organizations.map((o) => [o.id, clone(o)]));
   const notifications: Notification[] = [];
+  const conversations = new Map<string, Conversation>();
+  const messages: ChatMessage[] = [];
+  const attachments = new Map<string, ChatAttachmentFile>();
+  const byRecent = (a: Conversation, b: Conversation) =>
+    (b.lastMessageAt ?? b.createdAt).getTime() - (a.lastMessageAt ?? a.createdAt).getTime();
   const jobs = new Map(seed.jobs.map((j) => [j.id, clone(j)]));
   const candidates = new Map(seed.candidates.map((c) => [c.id, clone(c)]));
   const applications = new Map(seed.applications.map((a) => [a.id, clone(a)]));
@@ -60,6 +66,53 @@ export function createMemoryDeps(seed: SeedData, clock: Clock, email: EmailSende
       markAllRead: async (userId, at) => {
         for (const n of notifications) if (n.userId === userId && !n.readAt) n.readAt = at;
       },
+    },
+    chat: {
+      getConversation: async (id) => clone(conversations.get(id) ?? null),
+      findConversation: async (jobId, candidateId) =>
+        clone([...conversations.values()].find((c) => c.jobId === jobId && c.candidateId === candidateId) ?? null),
+      createConversation: async (c) => {
+        if ([...conversations.values()].some((x) => x.jobId === c.jobId && x.candidateId === c.candidateId)) return false;
+        conversations.set(c.id, clone(c));
+        return true;
+      },
+      listByCandidateUser: async (userId) =>
+        [...conversations.values()].filter((c) => c.candidateUserId === userId).sort(byRecent).slice(0, 100).map(clone),
+      listByOrganization: async (orgId) =>
+        [...conversations.values()].filter((c) => c.organizationId === orgId).sort(byRecent).slice(0, 100).map(clone),
+      appendMessage: async (m, fx, file) => {
+        const c = conversations.get(m.conversationId);
+        if (!c) return;
+        if (file) attachments.set(file.id, clone(file));
+        messages.push(clone(m));
+        c.lastMessageAt = m.createdAt;
+        c.lastMessagePreview = fx.preview;
+        c.lastSender = m.sender;
+        if (fx.unreadForCandidate) c.unreadForCandidate += 1;
+        if (fx.unreadForRecruiter) c.unreadForRecruiter += 1;
+        if (fx.escalate) c.status = 'escalated';
+        if (fx.recruiterAlertAt) c.recruiterAlertAt = fx.recruiterAlertAt;
+      },
+      listMessages: async (conversationId, limit = 200) =>
+        messages
+          .filter((m) => m.conversationId === conversationId)
+          .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+          .slice(-limit)
+          .map(clone),
+      markRead: async (conversationId, side, at) => {
+        const c = conversations.get(conversationId);
+        if (!c) return;
+        const later = messages.filter((m) => m.conversationId === conversationId && m.createdAt > at && isUnreadFor(side, m)).length;
+        if (side === 'candidate') {
+          if (!c.candidateReadAt || c.candidateReadAt < at) c.candidateReadAt = at;
+          c.unreadForCandidate = later;
+        } else {
+          if (!c.recruiterReadAt || c.recruiterReadAt < at) c.recruiterReadAt = at;
+          c.unreadForRecruiter = later;
+        }
+      },
+      countAttachments: async (conversationId) => [...attachments.values()].filter((a) => a.conversationId === conversationId).length,
+      getAttachment: async (id) => clone(attachments.get(id) ?? null),
     },
     skills: { list: async () => clone(seed.skills) },
     jobs: {

@@ -54,6 +54,29 @@ Convenciones: REST JSON, versionado en ruta (`/v1`), auth `Bearer` JWT de Cognit
 Cambios de esquema: `Job.urgent`, `Job.softSkills`, `Job.status` agrega `closed`, `currency` siempre `USD`. La fuente de verdad es
 [`../api/openapi.yaml`](../api/openapi.yaml); los tipos del cliente están en `apps/web/src/api/types.ts`.
 
+### 1.3 Chat candidato ↔ reclutador · OpenAPI 0.3.0 (change `add-recruiter-chat`, 17/12/2026)
+
+| Método | Ruta | Uso | Rol |
+|---|---|---|---|
+| GET | `/v1/chat/conversations` | Conversaciones propias (candidato) o de la organización (reclutador), con `unreadCount` y `needsRecruiterCount` | autenticado |
+| POST | `/v1/chat/conversations` | `{ jobId, lang }` → abre o reutiliza la conversación de esa vacante (`201` creada / `200` existente) con la bienvenida del asistente. `404` si la vacante no está publicada y no hay postulación; `403` para reclutadores | candidate |
+| GET | `/v1/chat/conversations/{id}/messages` | Mensajes en orden cronológico; marca como leído el lado de quien consulta | participante |
+| POST | `/v1/chat/conversations/{id}/messages` | `{ kind: 'text', text ≤ 2000, lang }` o `{ kind: 'contact', contact: { name, email, phone? } }` → `201 { items }`. Sin escalar, el asistente responde; `#Reclutador` agrega el aviso `system/escalation` y desde ahí el asistente deja de responder | participante |
+| POST | `/v1/chat/conversations/{id}/attachments?fileName=` | Cuerpo binario PNG/JPG/WEBP/PDF/TXT ≤ 5 MB; el tipo se valida por *magic bytes* (`422` si no coincide) | participante |
+| GET | `/v1/chat/attachments/{id}` | Descarga con `X-Content-Type-Options: nosniff`, CSP `sandbox` y `Cache-Control: private, no-store`; `inline` para imágenes, `attachment` para documentos | participante |
+
+«Participante» = el candidato dueño o un reclutador de la organización de la vacante; cualquier otra persona recibe `404`
+(no se revela que la conversación existe). Esquemas: `ChatConversation`, `ChatMessage`, `ChatAttachment`, `ChatContact`.
+Límites: 20 aperturas, 30 mensajes y 10 adjuntos por usuario y minuto (`429 rate-limited`); 20 adjuntos por conversación
+(`422`). El nombre del adjunto se sanea y termina con la extensión del tipo detectado (`CV.bat` en texto → `CV.bat.txt`).
+
+```bash
+# Ana pregunta por el salario: el asistente responde con el rango real de la vacante
+curl -s -X POST "localhost:4000/v1/chat/conversations/$CNV/messages" -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"kind":"text","text":"¿Cuál es el sueldo?","lang":"es"}'
+# → 201 { "items": [ { "sender": "candidate", … }, { "sender": "bot", "text": "El salario de «…» es de US$… USD al mes …" } ] }
+```
+
 ## 2. Endpoints principales (OpenAPI 3.1)
 
 ```yaml

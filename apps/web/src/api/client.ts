@@ -1,5 +1,5 @@
 import type {
-  AccountKind, AppNotification, Application, AuthResponse, CandidateDashboard, CandidateProfileFull, CandidateSkill,
+  AccountKind, AppNotification, Application, AuthResponse, ChatContact, ChatConversation, ChatConversationList, ChatMessage, CandidateDashboard, CandidateProfileFull, CandidateSkill,
   EmployerDashboard, EmployerJob, ImportFormat, ImportReport, Job, JobApplicant, JobInput, JobMatch, JobSearchParams,
   JobSearchResult, Problem,
   ProfileInput, RecruiterSettableStatus, Skill, User,
@@ -98,7 +98,41 @@ export const api = {
   // Notificaciones
   notifications: (unread = false) => get<{ items: AppNotification[]; unreadCount: number }>(`/v1/notifications${unread ? '?unread=true' : ''}`),
   markNotificationRead: (id: string) => send<void>('POST', `/v1/notifications/${encodeURIComponent(id)}/read`),
+
+  // Chat candidato ↔ reclutador
+  chatConversations: () => get<ChatConversationList>('/v1/chat/conversations'),
+  openChat: (jobId: string, lang: 'es' | 'en') =>
+    send<{ conversation: ChatConversation; created: boolean }>('POST', '/v1/chat/conversations', { jobId, lang }),
+  chatMessages: (id: string) =>
+    get<{ conversation: ChatConversation; items: ChatMessage[] }>(`/v1/chat/conversations/${encodeURIComponent(id)}/messages`),
+  sendChatText: (id: string, text: string, lang: 'es' | 'en') =>
+    send<{ items: ChatMessage[] }>('POST', `/v1/chat/conversations/${encodeURIComponent(id)}/messages`, { kind: 'text', text, lang }),
+  sendChatContact: (id: string, contact: ChatContact) =>
+    send<{ items: ChatMessage[] }>('POST', `/v1/chat/conversations/${encodeURIComponent(id)}/messages`, { kind: 'contact', contact }),
+  sendChatAttachment: (id: string, file: File) =>
+    request<{ items: ChatMessage[] }>(`/v1/chat/conversations/${encodeURIComponent(id)}/attachments?fileName=${encodeURIComponent(file.name)}`, {
+      method: 'POST', body: file, headers: { 'Content-Type': chatFileType(file) },
+    }).then((r) => r.data),
+  /** Descarga un adjunto con el token (las etiquetas <img> no envían Authorization). */
+  chatAttachmentBlob: async (attachmentId: string): Promise<Blob> => {
+    const headers = new Headers();
+    const token = tokenStore.get();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const res = await fetch(`${BASE}/v1/chat/attachments/${encodeURIComponent(attachmentId)}`, { headers });
+    if (!res.ok) throw new ApiError(res.status, null);
+    return res.blob();
+  },
 };
+
+/** Content-Type de un adjunto del chat según su extensión (el navegador no siempre lo informa). */
+export function chatFileType(file: File): string {
+  const name = file.name.toLowerCase();
+  if (name.endsWith('.png')) return 'image/png';
+  if (name.endsWith('.jpg') || name.endsWith('.jpeg')) return 'image/jpeg';
+  if (name.endsWith('.webp')) return 'image/webp';
+  if (name.endsWith('.pdf')) return 'application/pdf';
+  return file.type || 'text/plain';
+}
 
 /** Query de búsqueda: omite vacíos; las listas viajan como CSV (?modality=remote,hybrid). */
 export function jobSearchQuery(p: JobSearchParams): string {

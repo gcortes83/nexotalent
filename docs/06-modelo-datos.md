@@ -33,6 +33,10 @@ erDiagram
   USER ||--o{ NOTIFICATION : "recibe"
   USER ||--o{ NOTIFICATION_PREFERENCE : "configura"
   USER ||--o{ DEVICE : "registra"
+  JOB ||--o{ CHAT_CONVERSATION : "se conversa en"
+  CANDIDATE ||--o{ CHAT_CONVERSATION : "abre"
+  CHAT_CONVERSATION ||--o{ CHAT_MESSAGE : "contiene"
+  CHAT_CONVERSATION ||--o{ CHAT_ATTACHMENT : "guarda"
 
   ORGANIZATION {
     text id PK "ULID"
@@ -288,6 +292,40 @@ erDiagram
     text sns_endpoint_arn
     text app_version
   }
+  CHAT_CONVERSATION {
+    text id PK "ULID cnv_"
+    text job_id FK "UNIQUE con candidate_id"
+    text organization_id FK "aislamiento por organización"
+    text candidate_id FK
+    text candidate_user_id FK
+    text status "bot|escalated"
+    timestamptz recruiter_alert_at "última mención #Reclutador"
+    timestamptz candidate_read_at
+    timestamptz recruiter_read_at
+    timestamptz last_message_at
+    text last_message_preview "≤ 200"
+    int unread_for_candidate ">= 0"
+    int unread_for_recruiter ">= 0"
+  }
+  CHAT_MESSAGE {
+    text id PK "ULID msg_"
+    text conversation_id FK
+    text sender "candidate|bot|recruiter|system"
+    text sender_user_id FK "NULL para bot y sistema"
+    text kind "text|attachment|contact|escalation"
+    text text "≤ 2000"
+    jsonb attachment "metadatos del adjunto"
+    jsonb contact "name, email, phone"
+  }
+  CHAT_ATTACHMENT {
+    text id PK "ULID att_"
+    text conversation_id FK
+    text file_name "saneado, ≤ 120"
+    text content_type "png|jpeg|webp|pdf|txt"
+    text kind "image|document"
+    int size_bytes "≤ 5 MB"
+    bytea data
+  }
 ```
 
 Tablas técnicas adicionales (no se muestran en el diagrama): `outbox_events` (por esquema), `processed_events`, `ai_audit_log`, `consents`, `api_keys`.
@@ -302,6 +340,7 @@ Tablas técnicas adicionales (no se muestran en el diagrama): `outbox_events` (p
 > | `0002_accounts_jobs_notifications.sql` | `identity."user".password_hash`; `jobs.job.closed_at`, `source_type` (`manual|seed|csv|json|pdf`), `external_id` (único por organización); estado `closed`; esquema y tabla `notifications.notification` con índices por usuario y no leídas |
 > | `0003_job_currency_usd.sql` | `currency` con default `USD` y `CHECK (currency = 'USD') NOT VALID` (moneda única, salario mensual) |
 > | `0004_job_urgent.sql` | `jobs.job.urgent boolean NOT NULL DEFAULT false` + índice parcial `(published_at DESC) WHERE status = 'published' AND urgent` |
+> | `0005_recruiter_chat.sql` | Esquema `chat`: `conversation` (única por vacante y candidato; último mensaje y no leídos desnormalizados; índices por organización, por candidato y parcial de alertas `#Reclutador`), `message` y `attachment` (`bytea`, máx. 5 MB, tipos permitidos por `CHECK`) |
 >
 > Las soft skills no agregan tablas: son skills de la taxonomía con categoría «Soft skills» que la vacante declara aparte (`softSkills`).
 
@@ -344,6 +383,13 @@ Append-only (sin UPDATE/DELETE por política). Saldo = `SUM(delta)` con vista ma
 
 ### `ingestion.import_batch` / `import_item`
 1:N. `idempotency_key` UNIQUE evita doble importación por reintentos del cliente.
+
+### `chat.conversation` / `chat.message` / `chat.attachment` — Chat candidato ↔ reclutador
+Una conversación por `(job_id, candidate_id)` (`UNIQUE`). `status = 'escalated'` cuando el candidato escribe `#Reclutador`
+o responde un reclutador; desde entonces el asistente deja de contestar. `recruiter_alert_at` se compara con
+`recruiter_read_at` para saber si hay una alerta sin atender. El último mensaje y los contadores de no leídos por lado se
+desnormalizan para listar sin N+1. Los adjuntos (PNG, JPG, WEBP, PDF, TXT; máx. 5 MB) se guardan en `bytea` en el MVP y
+pasan a S3 en v2. Change `add-recruiter-chat`, migración `0005_recruiter_chat.sql`.
 
 ### `integrations.integration_connection`
 No guarda secretos, solo el ARN en Secrets Manager. `status_mapping` traduce estatus canónicos al del sistema externo.

@@ -15,6 +15,7 @@ import { seedDatabase } from '../../src/infra/db/seed.js';
 import { buildSeed } from '../../src/seed/seed-data.js';
 import { fixedClock } from '../../src/shared/clock.js';
 import { PreconditionFailedError } from '../../src/shared/errors.js';
+import { getAttachment, listConversations, listMessages, openConversation, sendAttachment, sendMessage } from '../../src/modules/chat/application/chat.js';
 
 const url = process.env.TEST_DATABASE_URL;
 const NOW = '2026-11-17T12:00:00.000Z';
@@ -25,7 +26,7 @@ describe.skipIf(!url)('adaptadores PostgreSQL + pgvector', () => {
 
   beforeAll(async () => {
     const admin = postgres(url!, { max: 1, onnotice: () => {} });
-    await admin.unsafe('DROP SCHEMA IF EXISTS identity, jobs, candidates, applications, matching, notifications CASCADE; DROP TABLE IF EXISTS public.schema_migrations;');
+    await admin.unsafe('DROP SCHEMA IF EXISTS chat, identity, jobs, candidates, applications, matching, notifications CASCADE; DROP TABLE IF EXISTS public.schema_migrations;');
     await admin.end();
     await migrate(url!, fileURLToPath(new URL('../../migrations', import.meta.url)), () => {});
     await seedDatabase(url!, buildSeed(clock.now()));
@@ -84,5 +85,28 @@ describe.skipIf(!url)('adaptadores PostgreSQL + pgvector', () => {
         ORDER BY embedding <=> ${`[${vec.join(',')}]`}::vector LIMIT 5`;
     });
     expect(plan.map((r) => Object.values(r)[0]).join('\n')).toContain('job_embedding_hnsw');
+  });
+
+  it('chat: conversación única, orden estable, escalamiento #Reclutador y adjuntos bytea', async () => {
+    const ana = (await pg.deps.users.getById('usr_ana'))!;
+    const ruben = (await pg.deps.users.getById('usr_rec'))!;
+    const first = await openConversation(pg.deps, ana, 'job_backend_node', 'es');
+    expect(first.created).toBe(true);
+    expect((await openConversation(pg.deps, ana, 'job_backend_node', 'es')).created).toBe(false);
+
+    const id = first.conversation.id;
+    await sendMessage(pg.deps, ana, id, { kind: 'text', text: '¿Cuál es el sueldo?', lang: 'es' });
+    await sendMessage(pg.deps, ana, id, { kind: 'text', text: 'Quiero hablar con #Reclutador', lang: 'es' });
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('sintetico')]);
+    const att = (await sendAttachment(pg.deps, ana, id, png, 'image/png', 'foto.png')).items[0]!.attachment!;
+
+    const before = await listConversations(pg.deps, ruben);
+    expect(before.needsRecruiterCount).toBe(1);
+    expect(before.items[0]).toMatchObject({ id, status: 'escalated', needsRecruiter: true, unreadCount: 4 });
+
+    const msgs = await listMessages(pg.deps, ruben, id);
+    expect(msgs.items.map((m) => m.sender)).toEqual(['bot', 'candidate', 'bot', 'candidate', 'system', 'candidate']);
+    expect(msgs.conversation).toMatchObject({ needsRecruiter: false, unreadCount: 0 });
+    expect(Buffer.compare((await getAttachment(pg.deps, ruben, att.id)).data, png)).toBe(0);
   });
 });

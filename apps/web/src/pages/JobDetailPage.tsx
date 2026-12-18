@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { openChatFor } from '../components/ChatWidget';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { api, ApiError, problemMessage } from '../api/client';
 import type { JobMatch } from '../api/types';
@@ -74,6 +75,7 @@ export function JobDetailPage() {
                 {apply.isPending ? t.job.applying : t.job.apply}
               </button>
             )}
+            <button className="btn btn--lg" type="button" onClick={() => openChatFor(jobId)}>💬 {t.chat.askAboutJob}</button>
           </div>
         )}
       </header>

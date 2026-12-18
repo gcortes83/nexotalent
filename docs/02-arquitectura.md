@@ -14,6 +14,7 @@
 > | `modules/applications` | `applications-svc` |
 > | `modules/matching` + `infra/ai` | `ai-svc` (ver [03](03-arquitectura-ai.md)) |
 > | `modules/notifications` + `infra/email` | `notifications-svc` + `nexo-realtime` (ver [05](05-eventos-notificaciones.md)) |
+> | `modules/chat` (change `add-recruiter-chat`, §9) | `chat-svc` + `nexo-realtime` (WebSocket en lugar de *polling*) |
 > | `infra/http` (rutas Fastify por pantalla) | `nexo-bff-web` |
 > | Sin equivalente en el MVP | `integrations-svc`, `scheduling-svc`, `billing-svc`, `nexo-mcp-server` (fuera de alcance, `AGENTS.md` §7) |
 >
@@ -207,3 +208,38 @@ flowchart TB
 **Beneficios:** escalado independiente (el `ai-svc` y `ingestion-svc` tienen cargas muy distintas), aislamiento de fallos (si Slack falla, la postulación no falla), extensibilidad de integraciones sin tocar el núcleo, trazabilidad completa por eventos (auditoría de IA y cumplimiento).
 
 **Sacrificios:** mayor complejidad operativa y de pruebas (contratos, consistencia eventual), más costo base que un monolito, *debugging* distribuido (mitigado con OpenTelemetry y `correlation_id`). **Mitigación para el proyecto del curso:** el MVP puede desplegar varios servicios en un mismo *task* de ECS (*modular deployment*) manteniendo los límites de código y datos.
+
+## 9. Chat candidato ↔ reclutador (change `add-recruiter-chat`, MVP)
+
+El chat vive en el monolito como el módulo `modules/chat`, con la misma estructura hexagonal que el resto. Su contrato
+está en `api/openapi.yaml` (0.3.0, etiqueta `Chat`) y sus decisiones en `openspec/changes/add-recruiter-chat/design.md`.
+
+```mermaid
+flowchart LR
+  subgraph Web["apps/web"]
+    W[ChatWidget<br/>polling 4 s · sonidos Web Audio]
+    D[JobDetailPage<br/>«Preguntar sobre esta vacante»]
+  end
+  subgraph API["apps/api · monolito modular"]
+    R["/v1/chat/** (infra/http)"]
+    UC[chat/application<br/>casos de uso]
+    DOM[chat/domain<br/>mentionsRecruiter · asistente · adjuntos]
+    P[(ChatRepo<br/>src/ports.ts)]
+    J[jobs · applications · candidates]
+  end
+  DB[(PostgreSQL · esquema chat<br/>conversation · message · attachment)]
+  D -- "nexo:open-chat" --> W
+  W -- "REST + Bearer" --> R --> UC --> DOM
+  UC --> P --> DB
+  UC -- "lee vacante, postulación y candidato" --> J
+```
+
+| Aspecto | MVP | Despliegue (v2) |
+|---|---|---|
+| Asistente | Determinista: intenciones por palabras clave sobre la vacante, la postulación y un FAQ (ES/EN). Sin LLM ni RAG | Puede pasar al `ai-svc` detrás del mismo contrato, con *guardrails* y evals |
+| Escalamiento `#Reclutador` | Marca `recruiterAlertAt` en la conversación; el widget del reclutador la detecta por *polling* y suena la alerta | Evento `chat.recruiter_requested` → `notifications-svc` (push, email, Slack/Teams) |
+| Tiempo real | *Polling* de 4 s con TanStack Query | WebSocket por `nexo-realtime` |
+| Adjuntos | `bytea` en PostgreSQL, máx. 5 MB, validados por *magic bytes* | S3 con URL prefirmada, KMS y antivirus |
+| Aislamiento | Solo el candidato dueño y los reclutadores de la organización de la vacante (`404` al resto) | Igual, más RLS por `organization_id` |
+| Rendimiento | Último mensaje y no leídos desnormalizados en `chat.conversation` (lista sin N+1) | Read model del BFF |
+

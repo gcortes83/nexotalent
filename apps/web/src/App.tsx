@@ -9,6 +9,7 @@ import { EmployerDashboardPage } from './pages/EmployerDashboardPage';
 import { JobApplicantsPage } from './pages/JobApplicantsPage';
 import { JobDetailPage } from './pages/JobDetailPage';
 import { AiBackground } from './components/AiBackground';
+import { ChatWidget } from './components/ChatWidget';
 import { NotificationWatcher } from './components/NotificationWatcher';
 import { MobileAppsSection } from './components/MobileAppsSection';
 import { SiteFooter } from './components/SiteFooter';
@@ -52,6 +53,7 @@ function Layout() {
   return (
     <ToastProvider>
       <NotificationWatcher />
+      <ChatWidget />
       {/* Fondo animado de IA (el de la landing) en todas las páginas. */}
       <AiBackground />
       <a href="#main" className="skip-link">{t.nav.skip}</a>

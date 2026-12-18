@@ -1,11 +1,12 @@
 openapi: 3.1.0
 info:
   title: NexoTalent AI · API del núcleo MVP
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Contrato del núcleo MVP (change `add-core-mvp`). Errores en RFC 9457 (`application/problem+json`).
     Autenticación Bearer JWT: `POST /v1/auth/login` (correo + contraseña) o `POST /v1/auth/demo-login` (solo DEMO_AUTH).
     Change `add-accounts-jobs-notifications`: registro, gestión e importación de vacantes y notificaciones. Cognito en v2.
+    Change `add-recruiter-chat`: chat candidato ↔ reclutador por vacante con asistente determinista y escalamiento `#Reclutador`.
   license:
     name: Propietaria
     identifier: LicenseRef-Proprietary
@@ -21,6 +22,8 @@ tags:
   - name: Applications
   - name: Employer
   - name: Notifications
+  - name: Chat
+    description: 'Chat candidato ↔ reclutador por vacante: asistente determinista, escalamiento #Reclutador y adjuntos'
 paths:
   /health:
     get:
@@ -550,11 +553,136 @@ paths:
       tags: [Notifications]
       responses:
         '204': { description: Leídas }
+  /v1/chat/conversations:
+    get:
+      operationId: listChatConversations
+      summary: Conversaciones del usuario (candidato) o de su organización (reclutador), con no leídos y alertas #Reclutador
+      tags: [Chat]
+      responses:
+        '200':
+          description: Conversaciones (más recientes primero)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, unreadCount, needsRecruiterCount]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/ChatConversation' } }
+                  unreadCount: { type: integer, description: Mensajes sin leer del lado de quien consulta }
+                  needsRecruiterCount: { type: integer, description: 'Conversaciones con alerta #Reclutador sin atender (solo reclutadores)' }
+        '401': { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: openChatConversation
+      summary: Abre (o reutiliza) la conversación del candidato sobre una vacante; el asistente da la bienvenida
+      tags: [Chat]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [jobId]
+              properties:
+                jobId: { type: string, maxLength: 64 }
+                lang: { type: string, enum: [es, en], default: es }
+      responses:
+        '200': { description: Ya existía, content: { application/json: { schema: { $ref: '#/components/schemas/ChatOpenResult' } } } }
+        '201': { description: Creada, content: { application/json: { schema: { $ref: '#/components/schemas/ChatOpenResult' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /v1/chat/conversations/{id}/messages:
+    parameters: [{ $ref: '#/components/parameters/ChatId' }]
+    get:
+      operationId: listChatMessages
+      summary: Mensajes en orden cronológico; marca como leído el lado de quien consulta
+      tags: [Chat]
+      responses:
+        '200':
+          description: Conversación y mensajes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  conversation: { $ref: '#/components/schemas/ChatConversation' }
+                  items: { type: array, items: { $ref: '#/components/schemas/ChatMessage' } }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: sendChatMessage
+      summary: 'Envía texto o datos de contacto. #Reclutador escala la conversación; sin escalar, responde el asistente'
+      tags: [Chat]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [kind, text]
+                  properties:
+                    kind: { const: text }
+                    text: { type: string, minLength: 1, maxLength: 2000 }
+                    lang: { type: string, enum: [es, en], default: es }
+                - type: object
+                  required: [kind, contact]
+                  properties:
+                    kind: { const: contact }
+                    contact: { $ref: '#/components/schemas/ChatContact' }
+      responses:
+        '201':
+          description: Mensajes creados (el del usuario y, si aplica, la respuesta del asistente o el aviso del sistema)
+          content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/ChatMessage' } } } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /v1/chat/conversations/{id}/attachments:
+    parameters: [{ $ref: '#/components/parameters/ChatId' }]
+    post:
+      operationId: sendChatAttachment
+      summary: Adjunta una imagen (PNG, JPG, WEBP) o un documento (PDF, TXT) de hasta 5 MB, validado por magic bytes
+      tags: [Chat]
+      parameters:
+        - { in: query, name: fileName, schema: { type: string, maxLength: 200 } }
+      requestBody:
+        required: true
+        content:
+          image/png: { schema: { type: string, format: binary } }
+          image/jpeg: { schema: { type: string, format: binary } }
+          image/webp: { schema: { type: string, format: binary } }
+          application/pdf: { schema: { type: string, format: binary } }
+          text/plain: { schema: { type: string } }
+      responses:
+        '201':
+          description: Mensaje con el adjunto
+          content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/ChatMessage' } } } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /v1/chat/attachments/{id}:
+    parameters: [{ $ref: '#/components/parameters/ChatId' }]
+    get:
+      operationId: getChatAttachment
+      summary: Descarga un adjunto (solo participantes de la conversación); responde con X-Content-Type-Options nosniff
+      tags: [Chat]
+      responses:
+        '200':
+          description: Archivo (inline para imágenes, attachment para documentos)
+          content:
+            image/png: { schema: { type: string, format: binary } }
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+            application/pdf: { schema: { type: string, format: binary } }
+            text/plain: { schema: { type: string } }
+        '404': { $ref: '#/components/responses/Problem' }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
   parameters:
     JobId: { in: path, name: jobId, required: true, schema: { type: string, maxLength: 64 } }
+    ChatId:
+      name: id
+      in: path
+      required: true
+      description: ID de la conversación (cnv_…) o del adjunto (att_…)
+      schema: { type: string, maxLength: 64 }
     ApplicationId: { in: path, name: id, required: true, schema: { type: string, maxLength: 64 } }
   responses:
     Problem:
@@ -858,4 +986,51 @@ components:
         body: { type: string }
         data: { type: object, properties: { jobId: { type: string }, applicationId: { type: string }, status: { type: string } } }
         readAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+    ChatConversation:
+      type: object
+      required: [id, jobId, jobTitle, organizationName, candidateName, status, needsRecruiter, unreadCount]
+      properties:
+        id: { type: string }
+        jobId: { type: string }
+        jobTitle: { type: string }
+        organizationName: { type: string }
+        candidateName: { type: string }
+        status: { type: string, enum: [bot, escalated], description: 'escalated: atiende una persona; el asistente ya no responde' }
+        needsRecruiter: { type: boolean, description: 'Alerta #Reclutador sin atender' }
+        unreadCount: { type: integer, description: Mensajes sin leer del lado de quien consulta }
+        lastMessageAt: { type: [string, 'null'], format: date-time }
+        lastMessagePreview: { type: [string, 'null'] }
+        lastSender: { type: [string, 'null'], enum: [candidate, bot, recruiter, system, null] }
+    ChatOpenResult:
+      type: object
+      properties:
+        conversation: { $ref: '#/components/schemas/ChatConversation' }
+        created: { type: boolean }
+    ChatContact:
+      type: object
+      required: [name, email]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        email: { type: string, format: email }
+        phone: { type: [string, 'null'], maxLength: 30 }
+    ChatAttachment:
+      type: object
+      properties:
+        id: { type: string }
+        fileName: { type: string }
+        contentType: { type: string, enum: [image/png, image/jpeg, image/webp, application/pdf, text/plain] }
+        kind: { type: string, enum: [image, document] }
+        sizeBytes: { type: integer }
+    ChatMessage:
+      type: object
+      required: [id, conversationId, sender, kind, createdAt]
+      properties:
+        id: { type: string }
+        conversationId: { type: string }
+        sender: { type: string, enum: [candidate, bot, recruiter, system] }
+        kind: { type: string, enum: [text, attachment, contact, escalation] }
+        text: { type: [string, 'null'] }
+        attachment: { oneOf: [{ $ref: '#/components/schemas/ChatAttachment' }, { type: 'null' }] }
+        contact: { oneOf: [{ $ref: '#/components/schemas/ChatContact' }, { type: 'null' }] }
         createdAt: { type: string, format: date-time }

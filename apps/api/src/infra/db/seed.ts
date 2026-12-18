@@ -7,7 +7,8 @@ export async function seedDatabase(databaseUrl: string, data: SeedData): Promise
   const sql = postgres(databaseUrl, { max: 1, onnotice: () => {} });
   try {
     await sql.begin(async (tx) => {
-      await tx`TRUNCATE notifications.notification, applications.application_status_history, applications.application, matching.match_score,
+      // El chat (0005) referencia vacantes, candidatos y usuarios: se reinicia junto con ellos.
+      await tx`TRUNCATE chat.message, chat.attachment, chat.conversation, notifications.notification, applications.application_status_history, applications.application, matching.match_score,
         candidates.candidate_skill, candidates.candidate, jobs.job_skill, jobs.job, matching.skill,
         identity."user", identity.organization RESTART IDENTITY`;
       for (const o of data.organizations) await tx`INSERT INTO identity.organization (id, name) VALUES (${o.id}, ${o.name})`;

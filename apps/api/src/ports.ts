@@ -4,6 +4,7 @@
  */
 import type { Application } from './modules/applications/domain/application.js';
 import type { Candidate } from './modules/candidates/domain/candidate.js';
+import type { ChatAttachmentMeta, ChatMessage, ChatSide, Conversation, MessageEffects } from './modules/chat/domain/chat.js';
 import type { ExtractedSkill, Skill } from './modules/candidates/domain/skill.js';
 import type { Organization, User } from './modules/identity/domain/user.js';
 import type { Job } from './modules/jobs/domain/job.js';
@@ -87,6 +88,33 @@ export interface NotificationRepo {
   markAllRead(userId: string, at: Date): Promise<void>;
 }
 
+/** Archivo adjunto del chat con su contenido (solo se lee al descargarlo). */
+export interface ChatAttachmentFile extends ChatAttachmentMeta {
+  conversationId: string;
+  data: Buffer;
+  createdAt: Date;
+}
+
+export interface ChatRepo {
+  getConversation(id: string): Promise<Conversation | null>;
+  findConversation(jobId: string, candidateId: string): Promise<Conversation | null>;
+  /** Inserta; devuelve false si ya existía una para (vacante, candidato). */
+  createConversation(c: Conversation): Promise<boolean>;
+  listByCandidateUser(userId: string): Promise<Conversation[]>;
+  listByOrganization(organizationId: string): Promise<Conversation[]>;
+  /** Guarda el mensaje (y su adjunto) y aplica sus efectos a la conversación en una sola operación atómica. */
+  appendMessage(m: ChatMessage, effects: MessageEffects, file?: ChatAttachmentFile): Promise<void>;
+  /** Mensajes en orden cronológico (los más recientes, hasta `limit`). */
+  listMessages(conversationId: string, limit?: number): Promise<ChatMessage[]>;
+  /**
+   * Marca como leído el lado indicado hasta `at` (el último mensaje que se le mostró) y recalcula su contador con
+   * los mensajes posteriores: un mensaje que llega mientras tanto sigue sin leer y su alerta no se pierde.
+   */
+  markRead(conversationId: string, side: ChatSide, at: Date): Promise<void>;
+  countAttachments(conversationId: string): Promise<number>;
+  getAttachment(id: string): Promise<ChatAttachmentFile | null>;
+}
+
 export interface EmailSender {
   send(message: EmailMessage): Promise<void>;
 }
@@ -95,6 +123,7 @@ export interface Deps {
   users: UserRepo;
   organizations: OrganizationRepo;
   notifications: NotificationRepo;
+  chat: ChatRepo;
   email: EmailSender;
   skills: SkillRepo;
   jobs: JobRepo;

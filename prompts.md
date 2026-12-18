@@ -17,6 +17,52 @@ Prompts para construir **NexoTalent AI** con un agente de código (Claude Code o
 
 ---
 
+## Herramientas, modelos, contexto avanzado y flujo de trabajo
+
+### Herramientas
+| Herramienta | Uso en el proyecto |
+|---|---|
+| **Claude Code** (CLI en terminal + integración con el IDE) | Agente de código que ejecutó los prompts de la FASE C (C0–C20) sobre este repo |
+| **Modo plan** de Claude Code | Prompts marcados con 🧭: el agente propone un plan, la persona lo aprueba y luego se ejecuta |
+| **Subagentes** (`.claude/agents/`) | `test-writer` (solo fase roja de TDD), `adversarial-reviewer` (solo lectura), `spec-checker` (escenario → prueba → implementación) |
+| **Comandos** (`.claude/commands/`) | `/tdd <escenario>` (rojo → verde → refactor + revisión) y `/review-pr` (revisión adversarial del diff contra `main`) |
+| **Hooks PreToolUse** (`.claude/hooks/*.mjs`) | `block-dangerous` (Bash), `protect-files` y `pii-guard` (Edit/Write); cada bloqueo queda en `harness-log.jsonl` |
+| **Permisos** (`.claude/settings.json`) | `allow` para pruebas, typecheck, build y git de lectura; `deny` para `.env*`, secretos, `rm -rf`, `push --force`, `cdk destroy` y `npm publish` |
+| **OpenSpec** (`openspec/`) | Spec Driven Development: `project.md`, specs por capacidad y changes (`add-core-mvp`, `add-accounts-jobs-notifications`, `add-mobile-support`) |
+| **Pruebas** | Vitest + Testing Library (unit, HTTP con `app.inject`, páginas), `node:test` (hooks y funcionales en vivo), Playwright (E2E y auditoría responsiva) |
+| **Contrato y calidad** | `api/openapi.yaml` + `apps/web/src/api/types.ts`, Redocly (`npm run lint:api`), cobertura con umbral |
+| **Entorno** | Docker / docker compose (PostgreSQL 16 + pgvector, Mailpit), `Makefile`, GitHub Actions (`.github/workflows/ci.yml`) |
+
+### Modelos
+| Dónde | Modelo | Notas |
+|---|---|---|
+| Agente de código (construcción del repo) | **Claude Opus 5.5** (Anthropic) vía Claude Code | Registrado en el trailer `Co-Authored-By` de los commits |
+| Producto · extracción de skills del CV (MVP) | `AI_PROVIDER=mock`: extractor determinista por taxonomía | Sin LLM en el MVP; el CV se trata como dato no confiable (prueba de prompt injection en C4) |
+| Producto · embeddings (MVP) | Embedding determinista de 1024 dimensiones por hashing | Misma dimensión que el modelo de embeddings previsto en v2 |
+| Producto · v2 (diseño, `docs/03`) | Amazon Bedrock: familia **Claude Haiku** (extracción y clasificación) y **Claude Sonnet** (resúmenes, copiloto RAG, agentes) + embeddings 1024-d | Model routing configurable por `feature_flag`; no implementado en el MVP |
+
+### Contexto avanzado
+1. **Contrato de trabajo persistente:** `CLAUDE.md` importa `AGENTS.md` (`@AGENTS.md`), así cada sesión arranca con el mapa del repo, los comandos, las reglas y la definición de terminado.
+2. **Brief reutilizable:** cada prompt empieza con su indicador (`[Prompt N-MVP]` o `[Prompt N]`), que equivale a pegar el **Prompt 0-MVP** o el **Prompt 0** como contexto base.
+3. **Documentación como fuente de verdad:** `docs/` (arquitectura, IA, datos, API, UX, testing), `openspec/project.md`, las specs y el change activo acotan qué se implementa (regla «un ticket a la vez»).
+4. **Contexto limpio para revisar:** el subagente `adversarial-reviewer` no ve cómo se produjo el cambio; solo recibe el diff, la spec y el change.
+5. **Contexto especializado por subagente:** `test-writer` solo puede escribir pruebas y ejecutar Vitest; `spec-checker` solo lee.
+6. **Guardrails deterministas:** los hooks y los permisos no dependen del modelo; bloquean acciones peligrosas, archivos protegidos y PII aunque el prompt lo pida.
+7. **Evidencia como contexto de verificación:** los logs rojo → verde en `docs/evidence/` y `harness-log.jsonl` permiten auditar cada paso.
+8. **Multi-repo (v2):** en la visión polyrepo, cada sesión usa `--add-dir ../nexo-specs` para compartir contratos sin copiarlos.
+
+### Flujo de trabajo
+1. **Brief:** cargar `AGENTS.md` + el Prompt 0-MVP (o el Prompt 0 en v2).
+2. **Spec:** crear o actualizar el change de OpenSpec (`proposal.md`, `tasks.md`, specs delta con GIVEN/WHEN/THEN).
+3. **Plan:** en prompts 🧭, modo plan y aprobación humana antes de tocar código.
+4. **Rojo:** el subagente `test-writer` escribe la prueba que falla; la salida se guarda en `docs/evidence/*-red.log`.
+5. **Verde y refactor:** implementación mínima respetando la arquitectura hexagonal; `npm test` y `npm run typecheck` en verde.
+6. **Contrato:** si cambia la API, actualizar `api/openapi.yaml` y `apps/web/src/api/types.ts` en el mismo cambio.
+7. **Revisión:** en prompts 🛡️, `/review-pr` (subagente `adversarial-reviewer`) y corrección de todo BLOCKER.
+8. **Cierre:** marcar `tasks.md`, agregar la entrada en `CHANGELOG.md` y guardar la evidencia; luego el commit.
+
+---
+
 ## Estado de ejecución (actualizado el 19 de noviembre de 2026) · tras el feedback de la 1.ª entrega
 
 El feedback de LIDR (luz amarilla) pidió **congelar un núcleo pequeño de punta a punta**, simular lo que no es núcleo,
@@ -24,14 +70,14 @@ empezar con un **monolito modular**, convertir el harness en ficheros reales y *
 tiene ahora tres partes:
 
 1. **FASE C · Núcleo MVP web (ejecutada)**: prompts C0–C8, ya ejecutados en este repo, y C9 con los pendientes. Es la evidencia de Implementación y Pruebas con IA.
-2. **FASE C (continuación) · Iteraciones de la aplicación web (ejecutada)**: prompts C10–C19 enviados desde la línea de comandos el 17 y el 19/11/2026 (cuentas, gestión e importación de vacantes, notificaciones, landing, catálogo, i18n, responsivo, soft skills), con el prompt original de cada uno.
+2. **FASE C (continuación) · Iteraciones de la aplicación web (ejecutada)**: prompts C10–C20 enviados desde la línea de comandos el 17 y el 19/11/2026 y el 17/12/2026 (cuentas, gestión e importación de vacantes, notificaciones, landing, catálogo, i18n, responsivo, soft skills y chat con el reclutador), con el prompt original de cada uno.
 3. **Fases 0–7 originales**: la visión completa (polyrepo y microservicios), que pasa a ser **v2**. Cada fase lleva su estado.
 
 | Fase del ciclo | Estado | Evidencia |
 |---|---|---|
 | Análisis | ✅ con IA | `docs/01`, `docs/13`, este archivo (P1.x) |
 | Diseño | ✅ con IA | `docs/02`–`docs/14`, `api/openapi.yaml` (0.2.0), `openspec/`, `docs/adr/0001` |
-| **Implementación** | ✅ **con IA** | `AGENTS.md`, `.claude/` (hooks probados, subagentes, comandos), `apps/api`, `apps/web` (C0–C7, C10–C18) |
+| **Implementación** | ✅ **con IA** | `AGENTS.md`, `.claude/` (hooks probados, subagentes, comandos), `apps/api`, `apps/web` (C0–C7, C10–C18, C20) |
 | **Pruebas** | ✅ **con IA** | TDD rojo→verde en `docs/evidence/`; **137 tests de API + 81 de web + 31 de hooks** (`make test`, 19/11/2026); funcionales en vivo (`tests/functional`, UC-00…UC-16) y E2E con Playwright (`tests/e2e`, E2E-01…E2E-24 + auditoría responsiva); CI en `.github/workflows/ci.yml` (C2, C3, C8, C10) |
 | Despliegue | ⏳ pendiente (versión mínima; `deployment.md` no generado) | se generará con sus propios prompts (C9) |
 | Mantenimiento | ⏳ pendiente | se generará con sus propios prompts |
@@ -70,7 +116,7 @@ nunca leas .env; contrato en api/openapi.yaml + apps/web/src/api/types.ts; si al
 
 ### C0 · Harness real del agente ✅ 📚 M1, M5
 ```text
-[Prompt 0-MVP]
+[Prompt 1-MVP]
 Convierte docs/12-harness-sdd-guardrails.md en ficheros reales de este repo:
 1. AGENTS.md (contexto, mapa del repo, comandos, reglas: un ticket a la vez, TDD, hexagonal, contrato, ética del match,
    datos sintéticos, fuera de alcance, definición de terminado) y CLAUDE.md con @AGENTS.md.
@@ -90,7 +136,7 @@ Fue un falso positivo: la cadena peligrosa aparecía solo como texto dentro de u
 
 ### C1 · OpenSpec y cierre de costuras del diseño ✅ 📚 M2, M3
 ```text
-[Prompt 0-MVP]
+[Prompt 2-MVP]
 1. Crea openspec/project.md y las specs del núcleo con SHALL/MUST y escenarios GIVEN/WHEN/THEN: matching,
    applications-pipeline y candidate-profile. Crea el change add-core-mvp (proposal, design, tasks por app) y el change
    add-mobile-support en estado PENDIENTE.
@@ -108,31 +154,33 @@ Fue un falso positivo: la cadena peligrosa aparecía solo como texto dentro de u
 
 ### C2 · TDD de la fórmula de match (TK-BE-012) ✅ 🧪 📚 M11
 ```text
-[Prompt 0-MVP] Usa el subagente test-writer.
-Escribe PRIMERO las pruebas Vitest de computeMatch(candidate, job, similarity) según docs/03 §3 y la spec matching:
-cobertura total (score 0.94), skill obligatoria faltante (−0.10, missingMustHaves), candidata sin skills (score 0,
-radar en 0), solo skills confirmadas, pesos, tope de cobertura 1, tope de penalización 0.30 y score ≥ 0, similitud
-acotada, seniority (lead/senior/mid/junior/desconocida), preferencias (modalidad, país, salario), atributos protegidos
-ignorados, radar ponderado con máximo 8 ejes ("Otros"), fortalezas/brechas ordenadas y explicación determinista.
-Ejecuta y guarda el ROJO en docs/evidence/tdd-match-red.log. Luego implementa la función pura hasta VERDE.
+[Prompt 3-MVP] Usa el subagente test-writer.
+1. Escribe PRIMERO las pruebas Vitest de computeMatch(candidate, job, similarity) según docs/03 §3 y la spec matching:
+   cobertura total (score 0.94), skill obligatoria faltante (−0.10, missingMustHaves), candidata sin skills (score 0,
+   radar en 0), solo skills confirmadas, pesos, tope de cobertura 1, tope de penalización 0.30 y score ≥ 0, similitud
+   acotada, seniority (lead/senior/mid/junior/desconocida), preferencias (modalidad, país, salario), atributos protegidos
+   ignorados, radar ponderado con máximo 8 ejes ("Otros"), fortalezas/brechas ordenadas y explicación determinista.
+2. Ejecuta y guarda el ROJO en docs/evidence/tdd-match-red.log.
+3. Luego implementa la función pura hasta VERDE.
 ```
 **Entregables:** `apps/api/test/unit/match-formula.test.ts` (20 tests), `src/modules/matching/domain/match-formula.ts`,
 `docs/evidence/tdd-match-{red,green}.log`.
 
 ### C3 · TDD de la máquina de estados de la postulación ✅ 🧪
 ```text
-[Prompt 0-MVP] Usa el subagente test-writer.
-Pruebas primero de canTransition(from, to, actor) para recruiter, candidate y system: avances válidos, cancelación de
-entrevista (interview_scheduled → shortlisted), rechazo desde cualquier estado activo, sin saltar etapas, retirar solo
-la candidata, solo humanos a rejected/hired, terminales sin salida. Guarda el rojo en docs/evidence/tdd-status-red.log
-e implementa.
+[Prompt 4-MVP] Usa el subagente test-writer.
+1. Pruebas primero de canTransition(from, to, actor) para recruiter, candidate y system: avances válidos, cancelación de
+   entrevista (interview_scheduled → shortlisted), rechazo desde cualquier estado activo, sin saltar etapas, retirar solo
+   la candidata, solo humanos a rejected/hired, terminales sin salida.
+2. Guarda el rojo en docs/evidence/tdd-status-red.log.
+3. Implementa.
 ```
 **Entregables:** `test/unit/application-status.test.ts` (27 tests), `src/modules/applications/domain/status.ts`,
 `docs/evidence/tdd-status-{red,green}.log`.
 
 ### C4 · Datos de entrada del match (TK-DATA-001) ✅ 🧪
 ```text
-[Prompt 0-MVP]
+[Prompt 5-MVP]
 1. Seed sintético compartido (memoria y Postgres): taxonomía de 30 skills en 8 categorías, 2 organizaciones, 9 vacantes
    (1 en borrador), 3 candidatos (uno sin skills), postulaciones con 1, 4 y 6 días sin cambio, embeddings de 1024 dimensiones
    por hashing.
@@ -145,15 +193,23 @@ e implementa.
 
 ### C5 · Casos de uso, API HTTP y persistencia ✅ 🧪 🛡️
 ```text
-[Prompt 0-MVP]
+[Prompt 6-MVP]
 Implementa los casos de uso sobre los puertos de src/ports.ts y la API Fastify según api/openapi.yaml:
-demo-login (JWT HS256, solo con DEMO_AUTH=true), jobs, match con caché + ETag/304, resume → skills propuestas,
-confirmar skills (recalcula el embedding e invalida la caché), postular (único, contador), retirar, dashboard del
-candidato (stepper + 3 recomendadas), candidatos por match, PATCH de estatus (If-Match → 428/412, 409 con from/to,
-404 entre organizaciones, hired incrementa posiciones cubiertas) y dashboard del empleador con estancadas 3/5.
-Errores RFC 9457 y logs con redacción de PII. Adaptadores en memoria (tests y demo) y PostgreSQL (postgres.js + SQL),
-migración 0001 expand-only con pgvector, HNSW, GIN e índice parcial de estancadas, runner de migraciones y seed.
-Pruebas HTTP con app.inject y reloj fijo; integración con pgvector real condicionada a TEST_DATABASE_URL.
+1. demo-login (JWT HS256, solo con DEMO_AUTH=true).
+2. jobs.
+3. match con caché + ETag/304.
+4. resume → skills propuestas.
+5. Confirmar skills (recalcula el embedding e invalida la caché).
+6. Postular (único, contador).
+7. Retirar.
+8. Dashboard del candidato (stepper + 3 recomendadas).
+9. Candidatos por match.
+10. PATCH de estatus (If-Match → 428/412, 409 con from/to, 404 entre organizaciones, hired incrementa posiciones cubiertas).
+11. Dashboard del empleador con estancadas 3/5.
+12. Errores RFC 9457 y logs con redacción de PII.
+13. Adaptadores en memoria (tests y demo) y PostgreSQL (postgres.js + SQL).
+14. Migración 0001 expand-only con pgvector, HNSW, GIN e índice parcial de estancadas, runner de migraciones y seed.
+15. Pruebas HTTP con app.inject y reloj fijo; integración con pgvector real condicionada a TEST_DATABASE_URL.
 ```
 **Entregables:** `apps/api/src/**`, `migrations/0001_core_schema.sql`, `test/http/*.test.ts` (2 archivos, 25 tests),
 `test/integration/postgres-adapters.test.ts`, `Dockerfile`, `docker-compose.yml` · cobertura de dominio y aplicación: 93 % de sentencias.
@@ -161,41 +217,50 @@ Pruebas HTTP con app.inject y reloj fijo; integración con pgvector real condici
 
 ### C6 · Componentes de dominio web (TK-FE-021) ✅ 🧪
 ```text
-[Prompt 0-MVP] Usa la skill frontend-design si está disponible.
-En apps/web crea SkillRadarChart (Recharts cargado lazy, vacante con línea discontinua y candidato como área,
-prefers-reduced-motion, tabla alternativa sr-only), MatchScoreRing (role=meter con tono por rango) y ApplicationStepper
-(aria-current="step", estados done/current/upcoming/stopped y terminal). Tokens CSS dark-first con modo claro.
-Pruebas con Testing Library por rol y nombre accesible.
+[Prompt 7-MVP] Usa la skill frontend-design si está disponible.
+En apps/web crea:
+1. SkillRadarChart (Recharts cargado lazy, vacante con línea discontinua y candidato como área,
+   prefers-reduced-motion, tabla alternativa sr-only).
+2. MatchScoreRing (role=meter con tono por rango).
+3. ApplicationStepper (aria-current="step", estados done/current/upcoming/stopped y terminal).
+4. Tokens CSS dark-first con modo claro.
+5. Pruebas con Testing Library por rol y nombre accesible.
 ```
 **Entregables:** `apps/web/src/components/*`, `src/styles.css`, 9 pruebas de componentes.
 
 ### C7 · Portales del candidato y del empleador ✅ 🧪 🛡️
 ```text
-[Prompt 0-MVP]
+[Prompt 8-MVP]
 apps/web con React Router y TanStack Query:
-- Login de demo con cuentas sintéticas; rutas protegidas por rol.
-- Candidato: vacantes con búsqueda, detalle con score + radar + fortalezas/brechas + postular, perfil
-  (pegar CV → ✦ skills propuestas → ajustar nivel, desmarcar o agregar → confirmar), dashboard con stepper,
-  retiro y recomendadas.
-- Empleador: dashboard con estancadas 3/5 días y vacantes (posiciones cubiertas, postulantes), candidatos por match con
-  solo las transiciones válidas, If-Match y mensaje claro ante 412.
-- Cliente API tipado con correlation id y Problem Details.
-Pruebas de página con fetch simulado por ruta (fakeApi) y router en memoria. Presupuesto: JS inicial < 180 KB gzip.
+1. Login de demo con cuentas sintéticas; rutas protegidas por rol.
+2. Candidato: vacantes con búsqueda, detalle con score + radar + fortalezas/brechas + postular, perfil
+   (pegar CV → ✦ skills propuestas → ajustar nivel, desmarcar o agregar → confirmar), dashboard con stepper,
+   retiro y recomendadas.
+3. Empleador: dashboard con estancadas 3/5 días y vacantes (posiciones cubiertas, postulantes), candidatos por match con
+   solo las transiciones válidas, If-Match y mensaje claro ante 412.
+4. Cliente API tipado con correlation id y Problem Details.
+5. Pruebas de página con fetch simulado por ruta (fakeApi) y router en memoria. Presupuesto: JS inicial < 180 KB gzip.
 ```
 **Entregables:** `apps/web/src/{api,auth,pages}/**` · 26 tests web en verde · cobertura de líneas 91 % · JS inicial de 116 KB gzip.
 
 ### C8 · CI de pruebas ✅
 ```text
-[Prompt 0-MVP]
-Crea .github/workflows/ci.yml para PRs y main: npm ci, typecheck, coverage con umbral, pruebas de hooks, integración con
-el servicio pgvector/pgvector:pg16 y build. Permisos mínimos (contents: read).
+[Prompt 9-MVP]
+Crea .github/workflows/ci.yml para PRs y main:
+1. npm ci.
+2. typecheck.
+3. coverage con umbral.
+4. Pruebas de hooks.
+5. Integración con el servicio pgvector/pgvector:pg16.
+6. build.
+7. Permisos mínimos (contents: read).
 ```
 
 ### C9 · Pendientes de Implementación y Pruebas (web) ⏳ (actualizado el 19/11/2026)
 > El punto 1 original (E2E de HU-01/HU-02 con trazas) quedó **cubierto en C10** por `tests/e2e/core-flow.spec.ts` (E2E-04,
 > flujo completo candidata ↔ reclutador; `trace: 'retain-on-failure'`). Falta solo la etiqueta `@smoke`.
 ```text
-[Prompt 0-MVP]
+[Prompt 10-MVP]
 1. Etiqueta @smoke los E2E críticos (E2E-01, E2E-04, E2E-13, E2E-14) y agrega npm run test:smoke.
 2. Ejecuta el subagente adversarial-reviewer sobre los changes add-core-mvp y add-accounts-jobs-notifications; guarda el
    resultado en docs/reviews/ y corrige los BLOCKER.
@@ -219,7 +284,7 @@ el servicio pgvector/pgvector:pg16 y build. Permisos mínimos (contents: read).
 
 ### C10 · Pruebas unitarias y funcionales, Docker, Makefile y README ✅ 🧪
 ```text
-[Prompt 0-MVP]
+[Prompt 11-MVP]
 1. Completa las pruebas unitarias de backend (config, casos de uso de jobs, resume y applications) y de frontend
    (listado de vacantes, guardas de rol y sesión).
 2. Crea pruebas funcionales "en vivo" (tests/functional, node:test) que recorran todos los casos de uso (UC-00…UC-10)
@@ -247,7 +312,7 @@ el servicio pgvector/pgvector:pg16 y build. Permisos mínimos (contents: read).
 
 ### C11 · Cuentas, perfil, gestión e importación de vacantes, notificaciones y landing ✅ 🧪 🛡️
 ```text
-[Prompt 0-MVP]
+[Prompt 12-MVP]
 Crea el change openspec/changes/add-accounts-jobs-notifications (proposal + tasks) y luego impleméntalo con TDD:
 1. Registro de candidatos y de empleadores (el empleador crea su organización y queda como employer_admin). Login con
    correo y contraseña (scrypt) separado por tipo de cuenta; /login?demo=1 conserva las cuentas de demo (DEMO_AUTH=true).
@@ -260,8 +325,8 @@ Crea el change openspec/changes/add-accounts-jobs-notifications (proposal + task
    notifications.notification + toast con polling) y por email (puerto EmailSender: log en desarrollo, smtp → Mailpit en
    Docker; make mail-up). Muestra las marcas «Seleccionado» y «Vacante cerrada» en la lista de vacantes aplicadas.
 5. Landing page moderna que se sienta AI-native, con accesos a registro de candidatos, de empleadores y a vacantes.
-Migración 0002 expand-only, OpenAPI 0.2.0 + apps/web/src/api/types.ts, pruebas HTTP, de páginas, funcionales (UC-11…UC-16)
-y E2E (E2E-10…E2E-16).
+6. Migración 0002 expand-only, OpenAPI 0.2.0 + apps/web/src/api/types.ts, pruebas HTTP, de páginas, funcionales (UC-11…UC-16)
+   y E2E (E2E-10…E2E-16).
 ```
 **Entregables:** `openspec/changes/add-accounts-jobs-notifications/*`, `migrations/0002_accounts_jobs_notifications.sql`,
 `src/shared/password.ts`, `src/modules/jobs/domain/job-import.ts`, `src/modules/notifications/**`, páginas `LandingPage`,
@@ -281,7 +346,7 @@ y E2E (E2E-10…E2E-16).
 
 ### C12 · Fondo animado de IA y footer ✅
 ```text
-[Prompt 0-MVP]
+[Prompt 13-MVP]
 1. Fondo animado alusivo a IA (red neuronal en canvas con pulsos de datos que reacciona al puntero; estático con
    prefers-reduced-motion). Móntalo UNA sola vez en el layout para que todas las páginas (landing, login, registro,
    vacantes y portales) usen el mismo fondo; usa tarjetas y tablas "de vidrio" para mantener la legibilidad.
@@ -298,7 +363,7 @@ y E2E (E2E-10…E2E-16).
 
 ### C13 · Catálogo de vacantes: lista, filtros, urgentes, USD y 100 vacantes ✅ 🧪
 ```text
-[Prompt 0-MVP]
+[Prompt 14-MVP]
 1. Vacantes en forma de lista con filtros facetados (modalidad, seniority, país, salario mínimo, skills, solo urgentes),
    conteos por opción, chips de filtros activos, orden, paginación y estado en la URL. GET /v1/jobs acepta esos filtros y
    devuelve total, page, pageSize y facets (OpenAPI + types.ts).
@@ -329,11 +394,14 @@ y E2E (E2E-10…E2E-16).
 
 ### C14 · Diseño responsivo en todas las páginas ✅ 🧪
 ```text
-[Prompt 0-MVP]
-Haz responsivas todas las páginas con cortes en 480, 720 y 1024 px: menú plegable con botón «Menú» en móvil, tablas que se
-convierten en tarjetas con etiquetas (table--stack), radar que se adapta al ancho, formularios y filtros en una columna e
-inputs de 16 px (sin zoom en iOS). Agrega una auditoría Playwright (tests/e2e/responsive.spec.ts) que recorra todas las
-páginas en 3 anchos y falle si hay scroll horizontal.
+[Prompt 15-MVP]
+Haz responsivas todas las páginas con cortes en 480, 720 y 1024 px:
+1. Menú plegable con botón «Menú» en móvil.
+2. Tablas que se convierten en tarjetas con etiquetas (table--stack).
+3. Radar que se adapta al ancho.
+4. Formularios y filtros en una columna e inputs de 16 px (sin zoom en iOS).
+5. Agrega una auditoría Playwright (tests/e2e/responsive.spec.ts) que recorra todas las
+   páginas en 3 anchos y falle si hay scroll horizontal.
 ```
 <details><summary>Prompt original (10:49)</summary>
 
@@ -342,7 +410,7 @@ páginas en 3 anchos y falle si hay scroll horizontal.
 
 ### C15 · Internacionalización ES/EN y postulación desde la lista ✅ 🧪
 ```text
-[Prompt 0-MVP]
+[Prompt 16-MVP]
 1. i18n ES/EN sin dependencias en apps/web/src/i18n: diccionarios tipados (TypeScript exige las mismas claves en ambos),
    selector de idioma al pie de la página, elección recordada (nexo.lang) y ?lang=en|es, <html lang> dinámico, fechas y
    moneda según el idioma; errores de la API traducidos por código; notificaciones y explicación del match redactadas en
@@ -351,7 +419,7 @@ páginas en 3 anchos y falle si hay scroll horizontal.
    iniciar sesión y regresa a la vacante con ?next= (protegido contra redirecciones abiertas) para postular.
 3. Footer: el selector de idioma queda fijo a la derecha aunque cambie el idioma, y los textos legales ocupan siempre dos
    líneas (una frase por línea).
-Pruebas: i18n.test.tsx y E2E-20…E2E-24 (incluye las 2 líneas exactas del footer en ES/EN y en varios anchos).
+4. Pruebas: i18n.test.tsx y E2E-20…E2E-24 (incluye las 2 líneas exactas del footer en ES/EN y en varios anchos).
 ```
 <details><summary>Prompts originales</summary>
 
@@ -362,11 +430,12 @@ Pruebas: i18n.test.tsx y E2E-20…E2E-24 (incluye las 2 líneas exactas del foot
 
 ### C16 · Descripciones detalladas de las vacantes ✅ 🧪
 ```text
-[Prompt 0-MVP]
-Genera descripciones deterministas para las 100 vacantes sembradas (apps/api/src/seed/job-descriptions.ts): Sobre el rol,
-Responsabilidades por familia de puesto, Requisitos derivados de las skills (nivel y obligatoriedad), Deseable, Qué ofrecemos
-(salario USD, modalidad, ciudad), Sobre la empresa y Proceso de selección. La web las muestra con encabezados y viñetas
-(componente JobDescription, sin HTML crudo) y un extracto de dos líneas en la lista.
+[Prompt 17-MVP]
+1. Genera descripciones deterministas para las 100 vacantes sembradas (apps/api/src/seed/job-descriptions.ts): Sobre el rol,
+   Responsabilidades por familia de puesto, Requisitos derivados de las skills (nivel y obligatoriedad), Deseable, Qué ofrecemos
+   (salario USD, modalidad, ciudad), Sobre la empresa y Proceso de selección.
+2. La web las muestra con encabezados y viñetas (componente JobDescription, sin HTML crudo) y un extracto de dos líneas
+   en la lista.
 ```
 <details><summary>Prompt original (11:37)</summary>
 
@@ -375,7 +444,7 @@ Responsabilidades por familia de puesto, Requisitos derivados de las skills (niv
 
 ### C17 · Soft skills y radares por tipo de skill ✅ 🧪
 ```text
-[Prompt 0-MVP]
+[Prompt 18-MVP]
 1. Soft skills opcionales en vacantes: amplía la taxonomía (Resolución de problemas, Adaptabilidad, Pensamiento crítico,
    Orientación al cliente, Gestión del tiempo, Negociación, Empatía), campo softSkills en la API y en CSV/JSON, y sección
    propia en el formulario, el detalle y la descripción («Habilidades blandas»).
@@ -386,8 +455,8 @@ Responsabilidades por familia de puesto, Requisitos derivados de las skills (niv
 4. En el detalle, dos radares vacante vs. candidato: skills técnicas y soft skills; un eje por skill que pide la vacante con
    el nivel confirmado del candidato; con menos de 3 ejes se completa con skills del perfil y se avisa. Tamaño final: 480 px
    en el detalle y 510 px en la landing; etiquetas largas en dos líneas.
-Las soft skills solo cuentan para el score si están confirmadas (regla ética del match). MATCH_MODEL_VERSION no cambia
-porque no cambian pesos ni fórmula.
+5. Las soft skills solo cuentan para el score si están confirmadas (regla ética del match). MATCH_MODEL_VERSION no cambia
+   porque no cambian pesos ni fórmula.
 ```
 **Entregables:** `components/SkillComparisonRadars.tsx` (+ prueba), `components/RadarSvg.tsx`, `pages/ProfilePage.tsx`,
 `pages/JobDetailPage.tsx`, taxonomía y seed.
@@ -403,7 +472,7 @@ porque no cambian pesos ni fórmula.
 
 ### C18 · Landing: apps móviles, leyenda y logo ✅
 ```text
-[Prompt 0-MVP]
+[Prompt 19-MVP]
 1. Sección «Sigue tu proceso desde el celular» antes del footer con descargas de App Store y Google Play (URLs provisionales
    en apps/web/src/site.ts; se omite en el portal del empleador). Se oculta con un ícono ✕ arriba a la derecha (preferencia
    nexo.hideApps) y se vuelve a mostrar desde el footer con «📱 NexoTalent en tu dispositivo móvil».
@@ -426,18 +495,65 @@ porque no cambian pesos ni fórmula.
 
 ### C19 · Documentación al día con los últimos cambios ✅ 📚 M2
 ```text
-[Prompt 0-MVP]
-Lee el historial de prompts enviados desde la línea de comandos y agrega a prompts.md los que falten de la aplicación web
-(versión reproducible + prompt original). Después actualiza la documentación hasta el último cambio: tasks.md y proposal de
-los changes, specs delta de OpenSpec para las capacidades nuevas, tickets (docs/14), historias (docs/13), modelo de datos
-(docs/06), API (docs/07), frontend (docs/08), testing (docs/10), roadmap (docs/15) y CHANGELOG. Marca como pendiente lo no
-ejecutado.
+[Prompt 20-MVP]
+1. Lee el historial de prompts enviados desde la línea de comandos y agrega a prompts.md los que falten de la aplicación web
+   (versión reproducible + prompt original).
+2. Después actualiza la documentación hasta el último cambio: tasks.md y proposal de los changes, specs delta de OpenSpec
+   para las capacidades nuevas, tickets (docs/14), historias (docs/13), modelo de datos (docs/06), API (docs/07),
+   frontend (docs/08), testing (docs/10), roadmap (docs/15) y CHANGELOG.
+3. Marca como pendiente lo no ejecutado.
 ```
 <details><summary>Prompt original (19/11/2026)</summary>
 
 > Actualiza el archivo de prompts con los últimos prompts que fueron enviados desde la línea de comandos y que no están en el
 > archivo de prompts.md para la parte de la aplicación web, y actualiza o crea las tareas para que toda la documentación esté
 > actualizada y completa hasta los últimos cambios.
+</details>
+
+### C20 · Chat candidato ↔ reclutador con asistente y #Reclutador ✅ 🧭 🧪 🛡️ 📚 M3, M11, M12
+> Ejecutado el 17/12/2026. Antes de implementar, el agente preguntó tres decisiones (AGENTS.md: «si algo es ambiguo,
+> pregunta») y el product owner eligió: **bot determinista** (sin LLM; RAG/copiloto sigue fuera de alcance), **una
+> conversación por vacante** y **polling + adjuntos en la base de datos**.
+```text
+[Prompt 21-MVP]
+Crea el change openspec/changes/add-recruiter-chat (proposal, design, tasks y spec delta de la capacidad recruiter-chat)
+y luego impleméntalo con TDD:
+1. Pruebas primero con el subagente test-writer (dominio, rutas HTTP, función de sonido y widget); guarda el rojo en
+   docs/evidence/tdd-chat-red.log.
+2. Dominio puro del módulo chat: mentionsRecruiter (#Reclutador / #Recruiter), asistente determinista por intenciones
+   (salario, modalidad, skills, posiciones, estatus de la postulación, proceso, entrevista, postular, saludo, gracias)
+   que responde con los datos reales de la vacante en ES/EN, nunca promete decisiones de contratación y sugiere
+   #Reclutador ante lo desconocido; validación de adjuntos por magic bytes (PNG, JPG, WEBP, PDF, TXT; máx. 5 MB) y
+   nombres de archivo saneados.
+3. Una conversación por (vacante, candidato), solo para vacantes publicadas o a las que ya se postuló. #Reclutador escala
+   la conversación (mensaje del sistema + alerta needsRecruiter para los reclutadores de la organización) y el asistente
+   deja de responder. Mensajes de texto, imágenes, documentos y datos de contacto. Aislamiento por organización (404).
+4. Puerto ChatRepo con adaptadores en memoria y PostgreSQL; migración 0005 expand-only (esquema chat); rutas /v1/chat/**;
+   OpenAPI 0.3.0 + apps/web/src/api/types.ts.
+5. Web: widget flotante abajo a la derecha según el mock de docs/chat/ (botón con contador de no leídos, burbuja de
+   bienvenida descartable, lista de conversaciones, conversación con marca de agua «#Reclutador», adjuntar y compartir
+   contacto), botón «Preguntar sobre esta vacante» en el detalle, polling de 4 s y textos ES/EN.
+6. Sonidos distintos con Web Audio API: notificación (alerta #Reclutador para el reclutador) y mensaje nuevo; botón para
+   silenciarlos (se recuerda).
+7. Actualiza arquitectura (docs/02), modelo de datos (docs/06), API (docs/07), frontend (docs/08), funcionalidades
+   operativas (docs/16), guía de pruebas (docs/17, con capturas), AGENTS.md y CHANGELOG. Ejecuta el adversarial-reviewer.
+```
+**Entregables:** `openspec/changes/add-recruiter-chat/**`, `apps/api/src/modules/chat/**`, `migrations/0005_recruiter_chat.sql`,
+`components/ChatWidget.tsx`, `components/chat-sounds.ts`, pruebas `chat-domain`, `chat` (HTTP), `chat-sounds` y `ChatWidget`,
+`docs/evidence/tdd-chat-{red,green}.log`.
+
+<details><summary>Prompt original (17/12/2026)</summary>
+
+> Genera un chat que tiene como propósito que el candidato pueda contactar al reclutador, inicialmente sería mediante el uso
+> de un chatbot para preguntas de los procesos de reclutamiento y de las vacantes, colócale de manera visible o de marca de
+> agua que cuando el candidato mencione #Reclutador inmediatamente envía una notificación al chat del reclutador para que se
+> ponga en contacto con él, debe usar una alerta de sonido diferente para notificación de mensaje y para mensaje nuevo, se
+> permite enviar imágenes, documentos y datos de contacto. Se encuentra en docs/chat la imagen del mock de cómo debe lucir
+> el chat en el front end del lado derecho inferior.
+> - Genera los prompts y colócalos en el lugar más indicado en prompts.md
+> - Agrega las pruebas unitarias necesarias.
+> - Actualiza toda la documentación necesaria incluyendo arquitectura, diseño, funcionalidades operativas y la guía para
+>   probar la aplicación.
 </details>
 
 ### Prompts operativos (no generan código)
@@ -524,7 +640,7 @@ No modifiques archivos.
 ### P0.1 · Crear el workspace polyrepo 🧭
 📁 `nexo-workspace`
 ```text
-[Prompt 0]
+[Prompt 1]
 Crea el meta-repo nexo-workspace para gestionar el polyrepo de NexoTalent AI.
 
 Entregables:
@@ -543,13 +659,13 @@ Entregables:
 5. AGENTS.md global con el mapa de repos, cómo usar --add-dir ../nexo-specs y reglas comunes.
 6. .github/workflows reutilizables: service-ci.yml, frontend-ci.yml, library-release.yml.
 7. README.md del workspace.
-No crees todavía el código de los servicios.
+8. No crees todavía el código de los servicios.
 ```
 
 ### P0.2 · Harness compartido 🛡️
 📁 `nexo-harness`
 ```text
-[Prompt 0]
+[Prompt 2]
 Construye el repo nexo-harness con la configuración compartida de agentes.
 
 1. templates/AGENTS.service.md, AGENTS.frontend.md, AGENTS.library.md, AGENTS.infra.md con: contexto,
@@ -577,7 +693,7 @@ Construye el repo nexo-harness con la configuración compartida de agentes.
 ### P0.3 · Inicializar OpenSpec y contratos
 📁 `nexo-specs`
 ```text
-[Prompt 0]
+[Prompt 3]
 Inicializa nexo-specs como repositorio de contratos y especificaciones.
 
 1. Inicializa OpenSpec (openspec init) y configúralo para el agente que uso.
@@ -599,7 +715,7 @@ Inicializa nexo-specs como repositorio de contratos y especificaciones.
 
 ### P1.1 · Visión del producto 🛡️
 ```text
-[Prompt 0]
+[Prompt 4]
 Genera docs/01-vision-producto.md en español con:
 1. Problema por actor (candidato, reclutador, empresa con SAP, admin) en tabla.
 2. Propuesta de valor (match explicable, cero ghosting 3/5 días, ingesta universal 1..N con
@@ -616,12 +732,12 @@ Genera docs/01-vision-producto.md en español con:
 8. Benchmark: funcionalidades de bolsas de trabajo (LinkedIn, Indeed, OCC, Computrabajo) y ATS
    (Greenhouse, Lever, Workable, Ashby) y cómo NexoTalent las iguala o mejora, con fase (MVP/1/2/3).
 9. Métricas: North Star y de soporte, incluyendo precision@10 y ratio de impacto adverso.
-Formato: tablas y listas, sin relleno.
+10. Formato: tablas y listas, sin relleno.
 ```
 
 ### P1.2 · Arquitectura del sistema 🧭 🛡️
 ```text
-[Prompt 0]
+[Prompt 5]
 Lee docs/01-vision-producto.md. Genera docs/02-arquitectura.md con:
 1. Estilo: microservicios por bounded context, EDA (EventBridge + SQS + DLQ + outbox), BFF por canal,
    hexagonal + capa anticorrupción para integraciones. Justifica cada uno.
@@ -636,12 +752,12 @@ Lee docs/01-vision-producto.md. Genera docs/02-arquitectura.md con:
 5. Estructura polyrepo y cómo se coordinan cambios entre repos.
 6. ADRs resumidos (polyrepo, EventBridge, pgvector, Bedrock, Fastify, Fargate, outbox, Drizzle, BFF).
 7. Beneficios, sacrificios y mitigación para el MVP (despliegue modular).
-Verifica que los diagramas Mermaid sean sintácticamente válidos.
+8. Verifica que los diagramas Mermaid sean sintácticamente válidos.
 ```
 
 ### P1.3 · Arquitectura de IA 🛡️
 ```text
-[Prompt 0]
+[Prompt 6]
 Lee docs/01 y 02. Genera docs/03-arquitectura-ai.md con:
 1. AI Plane (diagrama Mermaid): LLM gateway (routing por modelo, structured outputs con JSON Schema +
    Zod, prompt caching, semantic cache, PII redaction, cuotas, prompts versionados), embeddings,
@@ -664,7 +780,7 @@ Lee docs/01 y 02. Genera docs/03-arquitectura-ai.md con:
 
 ### P1.4 · Integraciones 🛡️
 ```text
-[Prompt 0]
+[Prompt 7]
 Lee docs/02 y 03. Genera docs/04-integraciones.md con:
 1. Modelo canónico CanonicalJob (JSON) y regla de unicidad (organization_id, source_type, external_id).
 2. Canales de ingesta 1..N con diagrama: API push (Idempotency-Key, 1..1000), endpoint registrado
@@ -684,7 +800,7 @@ Lee docs/02 y 03. Genera docs/04-integraciones.md con:
 
 ### P1.5 · Eventos y notificaciones 🛡️
 ```text
-[Prompt 0]
+[Prompt 8]
 Genera docs/05-eventos-notificaciones.md con:
 1. Envelope CloudEvents 1.0 con extensión nexo (tenantId, correlationId, causationId, actor); reglas
    (inmutables, versionados, sin PII, idempotencia, FIFO por subject donde importe).
@@ -702,7 +818,7 @@ Genera docs/05-eventos-notificaciones.md con:
 
 ### P1.6 · Modelo de datos 🛡️ 📚 M10
 ```text
-[Prompt 0]
+[Prompt 9]
 Lee docs/01–05. Genera docs/06-modelo-datos.md con:
 1. Convenciones: Aurora PostgreSQL 16 + pgvector, esquema por servicio, FK solo dentro del esquema,
    ULID, timestamps, organization_id + RLS.
@@ -716,13 +832,13 @@ Lee docs/01–05. Genera docs/06-modelo-datos.md con:
    descripción), índices (B-tree parciales, GIN tsvector, HNSW) y reglas (UNIQUE job+candidate,
    positions_filled ≤ positions_total, ledger append-only).
 4. Consulta ejemplo de matching con filtros + ANN y parámetros de pgvector (ef_search, iterative_scan).
-Valida que el erDiagram renderice.
+5. Valida que el erDiagram renderice.
 ```
 
 ### P1.7 · API y contratos 🛡️
 📁 `nexo-specs`
 ```text
-[Prompt 0]
+[Prompt 10]
 1. Genera docs/07-api.md: convenciones (versionado, JWT/API key, RFC 9457, cursor, Idempotency-Key,
    ETag, correlation id), catálogo completo de endpoints del BFF (candidato, empleador, admin,
    webhooks) y OpenAPI 3.1 de los 3 endpoints principales: POST /v1/jobs/imports,
@@ -737,7 +853,7 @@ Valida que el erDiagram renderice.
 
 ### P1.8 · Frontend y UX 🛡️ 📚 M12
 ```text
-[Prompt 0]
+[Prompt 11]
 Usa la skill frontend-design si está disponible. Genera docs/08-frontend-ux.md con:
 1. Stack: React 19, Vite, TS, TanStack Router/Query, Zustand, Tailwind v4, Radix, Recharts, Motion,
    RHF + Zod, i18next, Vitest, Storybook, Playwright.
@@ -756,7 +872,7 @@ Usa la skill frontend-design si está disponible. Genera docs/08-frontend-ux.md 
 
 ### P1.9 · Seguridad, privacidad y ética 🛡️ 📚 M9
 ```text
-[Prompt 0]
+[Prompt 12]
 Genera docs/09-seguridad-privacidad-etica.md con:
 1. Tabla de controles de seguridad: identidad (Cognito, MFA), RBAC/ABAC + RLS, API (validación,
    rate limit), webhooks firmados, archivos (presigned, magic bytes, antivirus, KMS), secretos, red
@@ -770,100 +886,108 @@ Genera docs/09-seguridad-privacidad-etica.md con:
 4. Principios éticos implementados: supervisión humana, explicabilidad, no discriminación (evals
    contrafactuales y regla 4/5), transparencia, consentimiento, minimización, agencia limitada,
    rendición de cuentas (ai_audit_log), no biometría.
-Verifica referencias normativas con búsqueda web antes de afirmarlas y cita las fuentes al final.
+5. Verifica referencias normativas con búsqueda web antes de afirmarlas y cita las fuentes al final.
 ```
 
 ### P1.10 · Estrategia de testing 🛡️ 📚 M11
 ```text
-[Prompt 0]
-Genera docs/10-estrategia-testing.md con: pirámide (Mermaid) y porcentajes, ciclo TDD con un ejemplo
-en Vitest del caso de uso ChangeApplicationStatus (transición inválida y outbox), matriz de pruebas
-por servicio (unit, integración con Testcontainers/LocalStack/WireMock/stripe-mock, contrato Pact y
-AsyncAPI), pruebas de frontend y design system (Vitest, Storybook interaction + a11y, Playwright
-visual, MSW), 7 flujos E2E críticos, pruebas no funcionales (k6, resiliencia, ZAP) y quality gates
-de CI (cobertura de dominio ≥ 80 %, mutation testing, evals).
+[Prompt 13]
+Genera docs/10-estrategia-testing.md con:
+1. Pirámide (Mermaid) y porcentajes.
+2. Ciclo TDD con un ejemplo en Vitest del caso de uso ChangeApplicationStatus (transición inválida y outbox).
+3. Matriz de pruebas por servicio (unit, integración con Testcontainers/LocalStack/WireMock/stripe-mock, contrato Pact y
+   AsyncAPI).
+4. Pruebas de frontend y design system (Vitest, Storybook interaction + a11y, Playwright visual, MSW).
+5. 7 flujos E2E críticos.
+6. Pruebas no funcionales (k6, resiliencia, ZAP).
+7. Quality gates de CI (cobertura de dominio ≥ 80 %, mutation testing, evals).
 ```
 
 ### P1.11 · Infraestructura AWS 🛡️
 ```text
-[Prompt 0]
-Genera docs/11-infraestructura-aws.md con: diagrama Mermaid (Route 53, CloudFront+WAF, S3 web, ALB,
-ECS Fargate, Lambda, Aurora Serverless v2 con pgvector, ElastiCache Valkey, VPC endpoints,
-EventBridge+Scheduler, SQS+DLQ, Cognito, Bedrock, Textract, SES, SNS, Secrets Manager, KMS, API
-Gateway WebSocket, CloudWatch/X-Ray), entornos (dev, preview por PR, staging, prod) y cuentas,
-estructura de nexo-infra en CDK TypeScript con el construct NexoService, pipeline CI/CD (Mermaid)
-con OIDC, migraciones expand/contract, canary blue/green con rollback por alarmas, observabilidad
-(OTel, Langfuse, dashboards, alarmas), estimación de costos y DR (RPO/RTO).
+[Prompt 14]
+Genera docs/11-infraestructura-aws.md con:
+1. Diagrama Mermaid (Route 53, CloudFront+WAF, S3 web, ALB, ECS Fargate, Lambda, Aurora Serverless v2 con pgvector,
+   ElastiCache Valkey, VPC endpoints, EventBridge+Scheduler, SQS+DLQ, Cognito, Bedrock, Textract, SES, SNS,
+   Secrets Manager, KMS, API Gateway WebSocket, CloudWatch/X-Ray).
+2. Entornos (dev, preview por PR, staging, prod) y cuentas.
+3. Estructura de nexo-infra en CDK TypeScript con el construct NexoService.
+4. Pipeline CI/CD (Mermaid) con OIDC, migraciones expand/contract, canary blue/green con rollback por alarmas.
+5. Observabilidad (OTel, Langfuse, dashboards, alarmas).
+6. Estimación de costos y DR (RPO/RTO).
 ```
 
 ### P1.12 · Harness, SDD y guardrails 📚 M1–M8
 ```text
-[Prompt 0]
+[Prompt 15]
 Genera docs/12-harness-sdd-guardrails.md documentando cómo se construye el producto con agentes:
-estructura de harness por repo, plantilla AGENTS.md, skills compartidas, MCP del agente; flujo SDD con
-OpenSpec (Mermaid) y capacidades; documentación as code y subagente adversarial-reviewer con formato
-de hallazgos; settings.json con permisos y hooks y tabla de qué bloquea cada hook y harness-log.jsonl;
-trabajo polyrepo con agentes (repos.yaml, --add-dir, orquestación de changes cross-repo, versionado,
-Pact); evals del harness (20 tareas, tipos, métricas, comparación v1/v2/v3); AI for Legacy con el
-ATS legacy simulado (docs, tests de caracterización, ACL, strangler).
+1. Estructura de harness por repo, plantilla AGENTS.md, skills compartidas, MCP del agente.
+2. Flujo SDD con OpenSpec (Mermaid) y capacidades.
+3. Documentación as code y subagente adversarial-reviewer con formato de hallazgos.
+4. settings.json con permisos y hooks, tabla de qué bloquea cada hook y harness-log.jsonl.
+5. Trabajo polyrepo con agentes (repos.yaml, --add-dir, orquestación de changes cross-repo, versionado, Pact).
+6. Evals del harness (20 tareas, tipos, métricas, comparación v1/v2/v3).
+7. AI for Legacy con el ATS legacy simulado (docs, tests de caracterización, ACL, strangler).
 ```
 
 ### P1.13 · Historias de usuario 🛡️
 ```text
-[Prompt 0]
-Genera docs/13-historias-usuario.md con: backlog priorizado de al menos 15 historias (épica, MoSCoW,
-puntos Fibonacci) cubriendo radar, stepper, importación CSV/PDF, importar CV, constructor de CV,
-auto-apply, pagos, recordatorios 3/5 días, Calendly, Google Calendar, cerrar vacante, preferencias de
-notificación, conector SAP, admin y copiloto. Detalla al menos 5 historias en formato
-"Como… quiero… para…" con criterios Gherkin en español (casos felices, de error y de accesibilidad),
-notas técnicas, prioridad y puntos. Cumplen INVEST.
+[Prompt 16]
+Genera docs/13-historias-usuario.md con:
+1. Backlog priorizado de al menos 15 historias (épica, MoSCoW, puntos Fibonacci) cubriendo radar, stepper, importación
+   CSV/PDF, importar CV, constructor de CV, auto-apply, pagos, recordatorios 3/5 días, Calendly, Google Calendar,
+   cerrar vacante, preferencias de notificación, conector SAP, admin y copiloto.
+2. Detalla al menos 5 historias en formato "Como… quiero… para…" con criterios Gherkin en español (casos felices, de
+   error y de accesibilidad), notas técnicas, prioridad y puntos.
+3. Verifica que cumplan INVEST.
 ```
 
 ### P1.14 · Tickets de trabajo 🛡️
 ```text
-[Prompt 0]
+[Prompt 17]
 Genera docs/14-tickets-trabajo.md con 3 tickets completos listos para desarrollar de inicio a fin:
-- TK-BE: endpoint de match con datos de radar (ai-svc + BFF), con caché, ETag e invalidación por eventos.
-- TK-FE: SkillRadarChart y ApplicationStepper en nexo-ui e integración en nexo-web.
-- TK-DB: esquema de matching con pgvector, HNSW, GIN, RLS y seeds sintéticos.
-Cada ticket: tabla de metadatos (repo, historia, change OpenSpec, estimación, etiquetas), contexto,
-alcance, especificación técnica, criterios de aceptación como checklist medible, pruebas por nivel,
-definición de terminado y dependencias.
+1. TK-BE: endpoint de match con datos de radar (ai-svc + BFF), con caché, ETag e invalidación por eventos.
+2. TK-FE: SkillRadarChart y ApplicationStepper en nexo-ui e integración en nexo-web.
+3. TK-DB: esquema de matching con pgvector, HNSW, GIN, RLS y seeds sintéticos.
+4. Cada ticket: tabla de metadatos (repo, historia, change OpenSpec, estimación, etiquetas), contexto,
+   alcance, especificación técnica, criterios de aceptación como checklist medible, pruebas por nivel,
+   definición de terminado y dependencias.
 ```
 
 ### P1.15 · Roadmap
 ```text
-[Prompt 0]
-Genera docs/15-roadmap.md con fases (0 fundaciones, 1 MVP web, 1.5 omnicanal, 2 móvil, 3 enterprise),
-plan de 8 semanas para el proyecto final con evidencia esperada por semana para el curso y tabla de
-riesgos con mitigación. Genera docs/README.md como índice de todos los documentos.
+[Prompt 18]
+1. Genera docs/15-roadmap.md con fases (0 fundaciones, 1 MVP web, 1.5 omnicanal, 2 móvil, 3 enterprise).
+2. Incluye un plan de 8 semanas para el proyecto final con evidencia esperada por semana para el curso.
+3. Incluye una tabla de riesgos con mitigación.
+4. Genera docs/README.md como índice de todos los documentos.
 ```
 
 ### P1.16 · Revisión adversarial de toda la documentación 🛡️ 📚 M4
 ```text
 [Prompt R] aplicado a nexo-specs/docs/*.md.
-Adicionalmente verifica consistencia cruzada: nombres de estados, eventos, endpoints, entidades y
-servicios deben coincidir entre todos los documentos y los contratos (api/, asyncapi/, schemas/).
-Lista cada inconsistencia con ambos lugares donde aparece.
+1. Verifica consistencia cruzada: nombres de estados, eventos, endpoints, entidades y servicios deben coincidir entre
+   todos los documentos y los contratos (api/, asyncapi/, schemas/).
+2. Lista cada inconsistencia con ambos lugares donde aparece.
 ```
 
 ### P1.17 · README de entrega del curso
 ```text
-[Prompt 0]
-Lee la plantilla readme.md del curso y todos los documentos de nexo-specs/docs. Genera
-readme-updated.md llenando las secciones 0 a 6 (OMITE la sección 7 de Pull Requests y quítala del
-índice):
-0. Ficha (deja marcadores para nombre, URLs y repositorio).
-1. Objetivo, funcionalidades, diseño y UX (recorrido por pantallas con marcadores de capturas/video),
-   instalación local paso a paso (requisitos, clonado polyrepo, docker compose, variables, migraciones,
-   seeds, arranque de servicios y frontends, cuentas de prueba).
-2. Arquitectura (diagrama Mermaid, patrón, justificación, beneficios y sacrificios), componentes,
-   estructura de ficheros, infraestructura y despliegue, seguridad con ejemplos, tests.
-3. Modelo de datos (erDiagram completo) y descripción de entidades.
-4. Máximo 3 endpoints en OpenAPI con ejemplos.
-5. 3 historias de usuario.
-6. 3 tickets (backend, frontend, base de datos).
-Enlaza a docs/ para el detalle. No inventes URLs reales.
+[Prompt 19]
+1. Lee la plantilla readme.md del curso y todos los documentos de nexo-specs/docs.
+2. Genera readme-updated.md llenando las secciones 0 a 6 (OMITE la sección 7 de Pull Requests y quítala del índice):
+   - Sección 0: Ficha (deja marcadores para nombre, URLs y repositorio).
+   - Sección 1: Objetivo, funcionalidades, diseño y UX (recorrido por pantallas con marcadores de capturas/video),
+     instalación local paso a paso (requisitos, clonado polyrepo, docker compose, variables, migraciones,
+     seeds, arranque de servicios y frontends, cuentas de prueba).
+   - Sección 2: Arquitectura (diagrama Mermaid, patrón, justificación, beneficios y sacrificios), componentes,
+     estructura de ficheros, infraestructura y despliegue, seguridad con ejemplos, tests.
+   - Sección 3: Modelo de datos (erDiagram completo) y descripción de entidades.
+   - Sección 4: Máximo 3 endpoints en OpenAPI con ejemplos.
+   - Sección 5: 3 historias de usuario.
+   - Sección 6: 3 tickets (backend, frontend, base de datos).
+3. Enlaza a docs/ para el detalle.
+4. No inventes URLs reales.
 ```
 
 ---
@@ -873,21 +997,21 @@ Enlaza a docs/ para el detalle. No inventes URLs reales.
 ### P2.1 · Specs por capacidad 🧭 🛡️
 📁 `nexo-specs`
 ```text
-[Prompt 0]
-A partir de docs/01–14 crea las specs base en openspec/specs/ para las capacidades: identity-access,
-job-management (incluye pago, posiciones, cierre filled/cancelled/on_hold), job-ingestion (API,
-endpoint, CSV, PDF, 1..N, créditos), resume-intelligence (importar CV, extraer skills, mejorar CV,
-wizard), matching (score, radar, explicación), applications-pipeline (postulación, estados, stepper,
-mensajes), auto-apply, stale-reminders (3/5 días), scheduling (Calendly, Google Calendar, ICS),
-notifications (canales y preferencias), billing, integrations (conectores y MCP), mcp-server,
-admin, copilot-rag.
-Cada requisito con lenguaje SHALL/MUST y escenarios GIVEN/WHEN/THEN derivados de las historias.
-Ejecuta openspec validate --strict.
+[Prompt 20]
+1. A partir de docs/01–14 crea las specs base en openspec/specs/ para las capacidades: identity-access,
+   job-management (incluye pago, posiciones, cierre filled/cancelled/on_hold), job-ingestion (API,
+   endpoint, CSV, PDF, 1..N, créditos), resume-intelligence (importar CV, extraer skills, mejorar CV,
+   wizard), matching (score, radar, explicación), applications-pipeline (postulación, estados, stepper,
+   mensajes), auto-apply, stale-reminders (3/5 días), scheduling (Calendly, Google Calendar, ICS),
+   notifications (canales y preferencias), billing, integrations (conectores y MCP), mcp-server,
+   admin, copilot-rag.
+2. Redacta cada requisito con lenguaje SHALL/MUST y escenarios GIVEN/WHEN/THEN derivados de las historias.
+3. Ejecuta openspec validate --strict.
 ```
 
 ### P2.2 · Change proposals del MVP 🛡️
 ```text
-[Prompt 0]
+[Prompt 21]
 Crea los change proposals en openspec/changes/ en este orden (uno por carpeta con proposal.md,
 design.md, tasks.md y spec deltas):
 1. bootstrap-platform (shared-node, identity, BFF skeleton)
@@ -903,8 +1027,8 @@ design.md, tasks.md y spec deltas):
 11. add-admin-panel
 12. add-auto-apply
 13. add-integrations-and-mcp
-En tasks.md agrupa tareas por repo con el prefijo [repo] y marca dependencias entre changes.
-Pásale el Prompt R a cada proposal antes de aprobarla.
+14. En tasks.md agrupa tareas por repo con el prefijo [repo] y marca dependencias entre changes.
+15. Pásale el Prompt R a cada proposal antes de aprobarla.
 ```
 
 ---
@@ -916,103 +1040,114 @@ Pásale el Prompt R a cada proposal antes de aprobarla.
 ### P3.1 · Librería compartida 🧪
 📁 `nexo-shared-node`
 ```text
-[Prompt 0]
+[Prompt 22]
 Implementa @nexo/shared-node (TypeScript, ESM, build con tsup) con TDD:
-- logger pino con redact de PII y correlationId (AsyncLocalStorage).
-- OpenTelemetry bootstrap (HTTP, undici, pg, aws-sdk).
-- errores de dominio y mapeo a RFC 9457 para Fastify.
-- plugin Fastify de auth: verifica JWT de Cognito (jose, JWKS en caché), extrae roles y tenant,
-  helpers requireRole/requireTenant.
-- outbox: tabla, repositorio Drizzle, relay worker que publica a EventBridge en lotes de 10 con
-  reintentos, y helper withOutbox(tx, event).
-- consumidor SQS genérico: valida CloudEvent contra JSON Schema de @nexo/contracts, idempotencia
-  (processed_events), visibility timeout, DLQ.
-- cliente HTTP interno undici con keep-alive, timeouts, retries y circuit breaker.
-- helpers de paginación por cursor, ETag y Idempotency-Key (Redis).
-- test utils: factories con Faker (dominio example.com) y Testcontainers presets.
-Cobertura ≥ 85 %. Publica como paquete en GitHub Packages.
+1. logger pino con redact de PII y correlationId (AsyncLocalStorage).
+2. OpenTelemetry bootstrap (HTTP, undici, pg, aws-sdk).
+3. errores de dominio y mapeo a RFC 9457 para Fastify.
+4. plugin Fastify de auth: verifica JWT de Cognito (jose, JWKS en caché), extrae roles y tenant,
+   helpers requireRole/requireTenant.
+5. outbox: tabla, repositorio Drizzle, relay worker que publica a EventBridge en lotes de 10 con
+   reintentos, y helper withOutbox(tx, event).
+6. consumidor SQS genérico: valida CloudEvent contra JSON Schema de @nexo/contracts, idempotencia
+   (processed_events), visibility timeout, DLQ.
+7. cliente HTTP interno undici con keep-alive, timeouts, retries y circuit breaker.
+8. helpers de paginación por cursor, ETag y Idempotency-Key (Redis).
+9. test utils: factories con Faker (dominio example.com) y Testcontainers presets.
+10. Cobertura ≥ 85 %. Publica como paquete en GitHub Packages.
 ```
 
 ### P3.2 · Plantilla de microservicio
 📁 `nexo-workspace` (scripts/new-service.sh)
 ```text
-[Prompt 0]
+[Prompt 23]
 Crea la plantilla de servicio que usa scripts/new-service.sh:
-src/domain, src/application (casos de uso), src/infra (http, db, messaging, clients), src/main.ts;
-Fastify con schemas generados desde @nexo/contracts; Drizzle con esquema propio y migraciones;
-health/readiness; Dockerfile multi-stage distroless (node 24) con usuario no root; vitest config
-(unit/int/contract); Pact provider verification; AGENTS.md desde nexo-harness; .claude/ sincronizado;
-workflow que llama al service-ci.yml reutilizable. Genera un servicio de ejemplo y verifica que pase CI
-localmente.
+1. src/domain, src/application (casos de uso), src/infra (http, db, messaging, clients), src/main.ts.
+2. Fastify con schemas generados desde @nexo/contracts.
+3. Drizzle con esquema propio y migraciones.
+4. health/readiness.
+5. Dockerfile multi-stage distroless (node 24) con usuario no root.
+6. vitest config (unit/int/contract).
+7. Pact provider verification.
+8. AGENTS.md desde nexo-harness y .claude/ sincronizado.
+9. Workflow que llama al service-ci.yml reutilizable.
+10. Genera un servicio de ejemplo y verifica que pase CI localmente.
 ```
 
 ### P3.3 · identity-svc 🧪 🛡️
 📁 `nexo-identity-svc` · change `bootstrap-platform`
 ```text
-[Prompt 0]
-Implementa identity-svc: organizaciones, usuarios (sincronizados desde Cognito por post-confirmation
-trigger), membresías con roles recruiter/employer_admin, platform_admin, invitaciones por email,
-API keys para integraciones (hash argon2, prefijo visible, scopes, rotación), endpoints de perfil y
-administración (/v1/admin/users, /v1/admin/organizations con filtros, paginación, suspensión).
-Eventos: user.registered, org.created, member.invited (vía outbox). TDD y RLS por organización.
+[Prompt 24]
+Implementa identity-svc:
+1. Organizaciones.
+2. Usuarios (sincronizados desde Cognito por post-confirmation trigger).
+3. Membresías con roles recruiter/employer_admin, platform_admin.
+4. Invitaciones por email.
+5. API keys para integraciones (hash argon2, prefijo visible, scopes, rotación).
+6. Endpoints de perfil y administración (/v1/admin/users, /v1/admin/organizations con filtros, paginación, suspensión).
+7. Eventos: user.registered, org.created, member.invited (vía outbox).
+8. TDD y RLS por organización.
 ```
 
 ### P3.4 · jobs-svc + billing-svc 🧪 🛡️
 📁 `nexo-jobs-svc`, `nexo-billing-svc` · change `add-job-management-and-billing`
 ```text
-[Prompt 0]
+[Prompt 25]
 jobs-svc:
-- CRUD de vacantes con skills requeridas (nivel, peso, must_have).
-- Máquina de estados draft → pending_payment → published ⇄ on_hold → filled | cancelled | expired,
-  con close_reason obligatorio y congelamiento de vigencia en on_hold.
-- POST /v1/jobs/{id}/close {status, reason, messageToApplicants}.
-- Contadores positions_total, positions_filled (al consumir application.status_changed a hired) y
-  applicants_count (application.submitted / withdrawn), con idempotencia.
-- Expiración automática por Scheduler.
-- Read model para listados públicos con ETag y caché.
+1. CRUD de vacantes con skills requeridas (nivel, peso, must_have).
+2. Máquina de estados draft → pending_payment → published ⇄ on_hold → filled | cancelled | expired,
+   con close_reason obligatorio y congelamiento de vigencia en on_hold.
+3. POST /v1/jobs/{id}/close {status, reason, messageToApplicants}.
+4. Contadores positions_total, positions_filled (al consumir application.status_changed a hired) y
+   applicants_count (application.submitted / withdrawn), con idempotencia.
+5. Expiración automática por Scheduler.
+6. Read model para listados públicos con ETag y caché.
 billing-svc:
-- Planes (seed de docs/01 §7), Stripe Checkout (one-time y suscripción), Customer Portal,
-  webhooks firmados e idempotentes, credit_ledger append-only, saldo por vista materializada,
-  reserva/consumo de créditos al recibir job.publish_requested y publicación de payment.succeeded.
-Pruebas con stripe-mock y Testcontainers. Escenarios de la spec job-management y billing como tests.
+7. Planes (seed de docs/01 §7), Stripe Checkout (one-time y suscripción), Customer Portal,
+   webhooks firmados e idempotentes, credit_ledger append-only, saldo por vista materializada,
+   reserva/consumo de créditos al recibir job.publish_requested y publicación de payment.succeeded.
+8. Pruebas con stripe-mock y Testcontainers. Escenarios de la spec job-management y billing como tests.
 ```
 
 ### P3.5 · ingestion-svc 🧪 🛡️
 📁 `nexo-ingestion-svc` · change `add-job-ingestion-csv-pdf-api`
 ```text
-[Prompt 0]
+[Prompt 26]
 Implementa ingestion-svc según docs/04 §2:
-- POST /v1/jobs/imports (JSON 1..1000 con Idempotency-Key) y flujo de archivos: POST /v1/uploads
-  (URL prefirmada S3), luego POST /v1/jobs/imports {fileType, s3Key}.
-- CSV: parser streaming (csv-parse), validación Zod por fila, reporte de errores descargable,
-  plantilla descargable.
-- PDF: texto nativo con pdf-parse y Textract para escaneados (async); llamada a ai-svc
-  (/internal/v1/extract/jobs) que segmenta N vacantes con confianza; < 0.8 → needs_review.
-- Endpoint registrado: CRUD de fuentes (URL, auth en Secrets Manager, formato JSON/XML/RSS, mapeo
-  JSONPath, cron), worker de pull con hash para detectar cambios.
-- Webhook entrante /v1/hooks/{connectionId} con HMAC.
-- Preview editable (GET/PATCH items), confirmación con cálculo de créditos y llamada a billing.
-- Upsert por (organization_id, source_type, external_id). Eventos import.*.
-Pruebas: CSV de 10k filas (rendimiento), PDF multi-vacante con LLM mockeado, idempotencia.
+1. POST /v1/jobs/imports (JSON 1..1000 con Idempotency-Key) y flujo de archivos: POST /v1/uploads
+   (URL prefirmada S3), luego POST /v1/jobs/imports {fileType, s3Key}.
+2. CSV: parser streaming (csv-parse), validación Zod por fila, reporte de errores descargable,
+   plantilla descargable.
+3. PDF: texto nativo con pdf-parse y Textract para escaneados (async); llamada a ai-svc
+   (/internal/v1/extract/jobs) que segmenta N vacantes con confianza; < 0.8 → needs_review.
+4. Endpoint registrado: CRUD de fuentes (URL, auth en Secrets Manager, formato JSON/XML/RSS, mapeo
+   JSONPath, cron), worker de pull con hash para detectar cambios.
+5. Webhook entrante /v1/hooks/{connectionId} con HMAC.
+6. Preview editable (GET/PATCH items), confirmación con cálculo de créditos y llamada a billing.
+7. Upsert por (organization_id, source_type, external_id). Eventos import.*.
+8. Pruebas: CSV de 10k filas (rendimiento), PDF multi-vacante con LLM mockeado, idempotencia.
 ```
 
 ### P3.6 · candidates-svc 🧪
 📁 `nexo-candidates-svc` · change `add-resume-intelligence`
 ```text
-[Prompt 0]
-Implementa candidates-svc: perfil del candidato, preferencias (modalidad, ubicación, salario),
-subida de CV (presigned, validación magic bytes, antivirus vía evento), skills declaradas/extraídas/
-confirmadas con nivel, consumo de ai.resume_parsed para proponer skills, confirmación por el
-candidato, cálculo de profile_completeness (sin foto), exportación ARCO (JSON) y borrado de cuenta
-(propaga candidate.deleted para borrar embeddings y chunks), y CRUD admin /v1/admin/candidates.
-Endpoints del wizard de CV: guardar borrador por paso, generar PDF ATS-friendly (react-pdf o
-pdfmake) y subirlo como resume primario.
+[Prompt 27]
+Implementa candidates-svc:
+1. Perfil del candidato y preferencias (modalidad, ubicación, salario).
+2. Subida de CV (presigned, validación magic bytes, antivirus vía evento).
+3. Skills declaradas/extraídas/confirmadas con nivel; consumo de ai.resume_parsed para proponer skills y confirmación
+   por el candidato.
+4. Cálculo de profile_completeness (sin foto).
+5. Exportación ARCO (JSON) y borrado de cuenta (propaga candidate.deleted para borrar embeddings y chunks).
+6. CRUD admin /v1/admin/candidates.
+7. Endpoints del wizard de CV: guardar borrador por paso, generar PDF ATS-friendly (react-pdf o pdfmake) y subirlo
+   como resume primario.
 ```
 
 ### P3.7 · ai-svc 🧭 🧪 🛡️
 📁 `nexo-ai-svc` · changes `add-resume-intelligence`, `add-vector-matching-schema`, `add-job-match-radar`
 ```text
-[Prompt 0]
+[Prompt 28]
 Implementa ai-svc según docs/03:
 1. LLM gateway sobre Amazon Bedrock (Converse API del AWS SDK v3): routing por feature a modelo
    ligero o de razonamiento, tool use con JSON Schema + validación Zod y 1 reintento, prompt caching,
@@ -1028,67 +1163,69 @@ Implementa ai-svc según docs/03:
 6. Búsqueda semántica de vacantes para el candidato y de candidatos para la vacante.
 7. Migraciones del ticket TK-DB-007 (pgvector, HNSW, GIN, RLS, seeds sintéticos con embeddings).
 8. Atributos protegidos nunca entran al modelo (test explícito).
-TDD en la fórmula y el radar; integración con pgvector real; Bedrock mockeado en unit/integración y un
-smoke test opcional contra Bedrock real con flag.
+9. TDD en la fórmula y el radar; integración con pgvector real; Bedrock mockeado en unit/integración y un
+   smoke test opcional contra Bedrock real con flag.
 ```
 
 ### P3.8 · applications-svc 🧪 🛡️
 📁 `nexo-applications-svc` · changes `add-applications-pipeline`, `add-stale-reminders-and-notifications`, `add-auto-apply`
 ```text
-[Prompt 0]
+[Prompt 29]
 Implementa applications-svc:
-- Postulación (UNIQUE job+candidate), validación de vacante published, match_score inicial desde ai-svc.
-- Máquina de estados de la postulación con transiciones válidas, historial, concurrencia optimista
-  (If-Match/version), regla: solo humanos pasan a rejected o hired.
-- Mensajes dentro de la postulación (candidato ↔ reclutador).
-- Read models: dashboard del candidato (postulaciones + paso del stepper + próxima entrevista) y
-  pipeline por vacante para el empleador (kanban y estancadas).
-- Stale sweep horario (Lambda o tarea programada) con stale_level 3/5 idempotente y umbrales por
-  organización; publica application.stale.
-- Consumo de job.status_changed: al cerrar o pausar vacante, actualiza postulaciones activas y notifica.
-- Consumo de interview.scheduled/canceled → transición automática.
-- Auto-apply: al consumir job.published evalúa reglas activas de candidatos (consentimiento vigente,
-  min_match, filtros, daily_cap, organizaciones excluidas), postula con canal auto_apply, genera nota
-  de presentación vía ai-svc y registra bitácora; kill switch global por feature flag.
-TDD con reloj inyectado para el sweep (casos 2, 3, 4, 5 y 6 días).
+1. Postulación (UNIQUE job+candidate), validación de vacante published, match_score inicial desde ai-svc.
+2. Máquina de estados de la postulación con transiciones válidas, historial, concurrencia optimista
+   (If-Match/version), regla: solo humanos pasan a rejected o hired.
+3. Mensajes dentro de la postulación (candidato ↔ reclutador).
+4. Read models: dashboard del candidato (postulaciones + paso del stepper + próxima entrevista) y
+   pipeline por vacante para el empleador (kanban y estancadas).
+5. Stale sweep horario (Lambda o tarea programada) con stale_level 3/5 idempotente y umbrales por
+   organización; publica application.stale.
+6. Consumo de job.status_changed: al cerrar o pausar vacante, actualiza postulaciones activas y notifica.
+7. Consumo de interview.scheduled/canceled → transición automática.
+8. Auto-apply: al consumir job.published evalúa reglas activas de candidatos (consentimiento vigente,
+   min_match, filtros, daily_cap, organizaciones excluidas), postula con canal auto_apply, genera nota
+   de presentación vía ai-svc y registra bitácora; kill switch global por feature flag.
+9. TDD con reloj inyectado para el sweep (casos 2, 3, 4, 5 y 6 días).
 ```
 
 ### P3.9 · scheduling-svc 🧪
 📁 `nexo-scheduling-svc` · change `add-calendly-scheduling`
 ```text
-[Prompt 0]
-Implementa scheduling-svc según docs/04 §5: OAuth de Calendly para reclutadores (tokens en Secrets
-Manager con refresh), selección de event type, POST /v1/applications/{id}/interviews/scheduling-link
-(scheduling link de un solo uso con nombre/email precargados y parámetro de tracking con applicationId),
-suscripción y verificación de webhooks invitee.created/invitee.canceled, creación de interview y
-eventos interview.*, Google Calendar OAuth del candidato para insertar/actualizar/cancelar eventos,
-feed ICS por token (ics library), recordatorios 24 h y 1 h vía Scheduler. Pruebas con WireMock
-simulando la API de Calendly y Google.
+[Prompt 30]
+Implementa scheduling-svc según docs/04 §5:
+1. OAuth de Calendly para reclutadores (tokens en Secrets Manager con refresh) y selección de event type.
+2. POST /v1/applications/{id}/interviews/scheduling-link (scheduling link de un solo uso con nombre/email precargados y
+   parámetro de tracking con applicationId).
+3. Suscripción y verificación de webhooks invitee.created/invitee.canceled, creación de interview y eventos interview.*.
+4. Google Calendar OAuth del candidato para insertar/actualizar/cancelar eventos.
+5. Feed ICS por token (ics library).
+6. Recordatorios 24 h y 1 h vía Scheduler.
+7. Pruebas con WireMock simulando la API de Calendly y Google.
 ```
 
 ### P3.10 · notifications-svc + realtime 🧪 🛡️
 📁 `nexo-notifications-svc`, `nexo-realtime` · change `add-stale-reminders-and-notifications`
 ```text
-[Prompt 0]
+[Prompt 31]
 notifications-svc según docs/05 §4:
-- Rules engine (evento → plantilla → audiencia), preferencias por usuario y evento, quiet hours por
-  zona horaria, dedupe y rate limit en Redis, colas SQS por canal.
-- Canales: in-app (publica a nexo-realtime), email SES con plantillas MJML i18n, WhatsApp Cloud API
-  con plantillas aprobadas y opt-in/opt-out, push vía SNS (FCM/APNs) con registro de dispositivos
-  POST /v1/devices y purga de tokens inválidos, Slack (OAuth por organización, Block Kit con botones
-  interactivos firmados), Microsoft Teams (Adaptive Cards por webhook/bot).
-- Acciones rápidas desde Slack/Teams/email (enlace firmado de un solo uso) para cambiar estatus o
-  escribir al candidato.
-- Bitácora de notificaciones con estados.
-nexo-realtime: API Gateway WebSocket + Lambda (connect con JWT, disconnect, broadcast por usuario
-con tabla de conexiones en DynamoDB o Redis).
-Pruebas: matriz de la tabla de docs/05 §4.2 como tests parametrizados; SES/SNS en LocalStack.
+1. Rules engine (evento → plantilla → audiencia), preferencias por usuario y evento, quiet hours por
+   zona horaria, dedupe y rate limit en Redis, colas SQS por canal.
+2. Canales: in-app (publica a nexo-realtime), email SES con plantillas MJML i18n, WhatsApp Cloud API
+   con plantillas aprobadas y opt-in/opt-out, push vía SNS (FCM/APNs) con registro de dispositivos
+   POST /v1/devices y purga de tokens inválidos, Slack (OAuth por organización, Block Kit con botones
+   interactivos firmados), Microsoft Teams (Adaptive Cards por webhook/bot).
+3. Acciones rápidas desde Slack/Teams/email (enlace firmado de un solo uso) para cambiar estatus o
+   escribir al candidato.
+4. Bitácora de notificaciones con estados.
+5. nexo-realtime: API Gateway WebSocket + Lambda (connect con JWT, disconnect, broadcast por usuario
+   con tabla de conexiones en DynamoDB o Redis).
+6. Pruebas: matriz de la tabla de docs/05 §4.2 como tests parametrizados; SES/SNS en LocalStack.
 ```
 
 ### P3.11 · integrations-svc + legacy 🧭 🧪 🛡️ 📚 M6
 📁 `nexo-integrations-svc`, `legacy-ats-sim` · change `add-integrations-and-mcp`
 ```text
-[Prompt 0]
+[Prompt 32]
 1. En legacy-ats-sim crea un ATS legacy simulado: servicio SOAP (WSDL) en Node con XML, exportación
    CSV Latin-1, fechas DD/MM/YY y estatus numéricos (1..9). Documenta como si fuera código heredado.
 2. En integrations-svc, antes de escribir el adaptador del legacy: genera documentation/legacy-ats.md
@@ -1101,36 +1238,37 @@ Pruebas: matriz de la tabla de docs/05 §4.2 como tests parametrizados; SES/SNS 
 4. Sincronización bidireccional: consume application.status_changed y job.status_changed y empuja
    el estatus mapeado; retries con backoff+jitter, circuit breaker (opossum), DLQ, reproceso.
 5. Endpoints de administración de conexiones y health.
-SAP y Salesforce se prueban contra mocks WireMock con contratos de ejemplo.
+6. SAP y Salesforce se prueban contra mocks WireMock con contratos de ejemplo.
 ```
 
 ### P3.12 · nexo-mcp-server 🧪 🛡️
 📁 `nexo-mcp-server`
 ```text
-[Prompt 0]
-Implementa el servidor MCP de NexoTalent con el SDK oficial de TypeScript y transporte Streamable HTTP
-con OAuth 2.1 (Cognito como authorization server). Tools: search_jobs, get_job_match, apply_to_job
-(requiere consentimiento), list_applications, update_application_status, create_job, import_jobs,
-close_job, schedule_interview; resources job://{id} y candidate-profile://me. Cada tool valida input con
-Zod, verifica rol y tenant, llama al BFF/servicios internos y registra en ai_audit_log. Prueba con el
-MCP Inspector y tests automatizados de cada tool (permitido / denegado por rol).
+[Prompt 33]
+1. Implementa el servidor MCP de NexoTalent con el SDK oficial de TypeScript y transporte Streamable HTTP
+   con OAuth 2.1 (Cognito como authorization server).
+2. Tools: search_jobs, get_job_match, apply_to_job (requiere consentimiento), list_applications,
+   update_application_status, create_job, import_jobs, close_job, schedule_interview.
+3. Resources job://{id} y candidate-profile://me.
+4. Cada tool valida input con Zod, verifica rol y tenant, llama al BFF/servicios internos y registra en ai_audit_log.
+5. Prueba con el MCP Inspector y tests automatizados de cada tool (permitido / denegado por rol).
 ```
 
 ### P3.13 · BFFs optimizados 🧪 🛡️
 📁 `nexo-bff-web`, `nexo-bff-mobile`
 ```text
-[Prompt 0]
+[Prompt 34]
 Implementa los BFF con Fastify según docs/02 §5:
-- Endpoints agregados: GET /v1/bff/candidate/dashboard, GET /v1/bff/employer/dashboard,
-  GET /v1/bff/jobs/{id}/detail (vacante + match + estado de postulación en 1 llamada),
-  GET /v1/bff/jobs/{id}/pipeline, más los proxies del catálogo de docs/07.
-- Llamadas en paralelo con Promise.all, undici pool con keep-alive, timeouts por dependencia y
-  degradación elegante (si ai-svc falla, responde sin match y con flag).
-- DataLoader por request, caché Redis stale-while-revalidate con invalidación por eventos, ETag/304,
-  selección de campos, compresión, paginación por cursor.
-- nexo-bff-mobile: payloads reducidos, endpoints de registro de dispositivos y deep links.
-- Pact consumer tests contra cada servicio; prueba de carga k6 del dashboard (p95 < 300 ms a 200 RPS).
-Documenta en el README del repo la cantidad de llamadas por pantalla antes/después.
+1. Endpoints agregados: GET /v1/bff/candidate/dashboard, GET /v1/bff/employer/dashboard,
+   GET /v1/bff/jobs/{id}/detail (vacante + match + estado de postulación en 1 llamada),
+   GET /v1/bff/jobs/{id}/pipeline, más los proxies del catálogo de docs/07.
+2. Llamadas en paralelo con Promise.all, undici pool con keep-alive, timeouts por dependencia y
+   degradación elegante (si ai-svc falla, responde sin match y con flag).
+3. DataLoader por request, caché Redis stale-while-revalidate con invalidación por eventos, ETag/304,
+   selección de campos, compresión, paginación por cursor.
+4. nexo-bff-mobile: payloads reducidos, endpoints de registro de dispositivos y deep links.
+5. Pact consumer tests contra cada servicio; prueba de carga k6 del dashboard (p95 < 300 ms a 200 RPS).
+6. Documenta en el README del repo la cantidad de llamadas por pantalla antes/después.
 ```
 
 ---
@@ -1140,78 +1278,88 @@ Documenta en el README del repo la cantidad de llamadas por pantalla antes/despu
 ### P4.1 · Design system: fundamentos 🧪 🛡️
 📁 `nexo-ui`
 ```text
-[Prompt 0]
+[Prompt 35]
 Usa la skill frontend-design si está disponible. Crea @nexo/ui (React 19, TS, Vite library mode,
 Tailwind v4) según docs/08:
-- Tokens (CSS variables) dark/light, tipografía Geist, radios, sombras, gradiente IA; ThemeProvider.
-- Primitivos sobre Radix: Button, Input, Select, Dialog, Sheet, Tabs, Tooltip, Toast, DropdownMenu,
-  Command (⌘K), Badge, Avatar, Card, Skeleton, Progress, Switch, Slider.
-- Señales IA: AIBadge, AIShimmer, AIStreamText (SSE), AIGlowBorder.
-- Storybook 9 con addon a11y, interaction tests (Vitest), docs MDX y toggle de tema.
-- Playwright visual sobre Storybook (dark/light × desktop/móvil).
-- Release con changesets a GitHub Packages.
-Cada componente: story, interaction test, 0 violaciones axe serias.
+1. Tokens (CSS variables) dark/light, tipografía Geist, radios, sombras, gradiente IA; ThemeProvider.
+2. Primitivos sobre Radix: Button, Input, Select, Dialog, Sheet, Tabs, Tooltip, Toast, DropdownMenu,
+   Command (⌘K), Badge, Avatar, Card, Skeleton, Progress, Switch, Slider.
+3. Señales IA: AIBadge, AIShimmer, AIStreamText (SSE), AIGlowBorder.
+4. Storybook 9 con addon a11y, interaction tests (Vitest), docs MDX y toggle de tema.
+5. Playwright visual sobre Storybook (dark/light × desktop/móvil).
+6. Release con changesets a GitHub Packages.
+7. Cada componente: story, interaction test, 0 violaciones axe serias.
 ```
 
 ### P4.2 · Componentes de dominio 🧪 🛡️
 📁 `nexo-ui` · ticket TK-FE-021
 ```text
-[Prompt 0]
-Implementa el ticket docs/14 TK-FE-021 y además: MatchScoreRing, JobCard (positionsAvailable de
-positionsTotal, applicantsCount, score), KanbanBoard con dnd-kit y badges de estancamiento 3/5 días,
-FileDropzone con progreso a S3, ImportPreviewTable virtualizada y editable con errores por celda y
-confianza, CalendarView (mes/semana/agenda), KPIStatCard, FunnelChart, TrendArea, DataTable
-(TanStack Table) y NotificationCenter. Charts con Recharts cargado lazy y tabla alternativa accesible.
+[Prompt 36]
+1. Implementa el ticket docs/14 TK-FE-021.
+2. Además implementa:
+   - MatchScoreRing.
+   - JobCard (positionsAvailable de positionsTotal, applicantsCount, score).
+   - KanbanBoard con dnd-kit y badges de estancamiento 3/5 días.
+   - FileDropzone con progreso a S3.
+   - ImportPreviewTable virtualizada y editable con errores por celda y confianza.
+   - CalendarView (mes/semana/agenda).
+   - KPIStatCard, FunnelChart, TrendArea, DataTable (TanStack Table) y NotificationCenter.
+3. Charts con Recharts cargado lazy y tabla alternativa accesible.
 ```
 
 ### P4.3 · nexo-web: base y portal candidato 🧭 🧪
 📁 `nexo-web`
 ```text
-[Prompt 0]
+[Prompt 37]
 Crea nexo-web (React 19 + Vite + TanStack Router/Query + @nexo/ui) con:
-- Auth con Cognito (Amplify Auth o oidc-client-ts), rutas protegidas por rol, áreas /c (candidato)
-  y /e (empleador), code splitting por área.
-- Cliente API tipado desde @nexo/contracts, interceptores de correlation id, manejo RFC 9457.
-- WebSocket con reconexión que invalida queries de postulaciones y notificaciones.
-- Portal candidato: landing, registro, onboarding de CV (importar o crear), editor de skills con
-  niveles, Mejorar CV (vista dividida con aceptar/rechazar y streaming), explorar vacantes con
-  búsqueda semántica, detalle con SkillRadarChart + MatchScoreRing + strengths/gaps, postular,
-  dashboard de postulaciones con ApplicationStepper y mensajes, calendario de entrevistas con
-  "Sincronizar con Google Calendar" y "Copiar feed ICS", auto-apply (reglas, consentimiento, bitácora),
-  notificaciones y preferencias por canal.
-- Look & feel moderno AI-native (aurora gradient, glass en destacados, ⌘K, animaciones con
-  prefers-reduced-motion).
-- MSW con handlers generados desde OpenAPI para desarrollo y tests.
-- Presupuesto: LCP < 2 s, INP < 200 ms, JS inicial < 180 KB gzip (Lighthouse CI).
+1. Auth con Cognito (Amplify Auth o oidc-client-ts), rutas protegidas por rol, áreas /c (candidato)
+   y /e (empleador), code splitting por área.
+2. Cliente API tipado desde @nexo/contracts, interceptores de correlation id, manejo RFC 9457.
+3. WebSocket con reconexión que invalida queries de postulaciones y notificaciones.
+4. Portal candidato: landing, registro, onboarding de CV (importar o crear), editor de skills con
+   niveles, Mejorar CV (vista dividida con aceptar/rechazar y streaming), explorar vacantes con
+   búsqueda semántica, detalle con SkillRadarChart + MatchScoreRing + strengths/gaps, postular,
+   dashboard de postulaciones con ApplicationStepper y mensajes, calendario de entrevistas con
+   "Sincronizar con Google Calendar" y "Copiar feed ICS", auto-apply (reglas, consentimiento, bitácora),
+   notificaciones y preferencias por canal.
+5. Look & feel moderno AI-native (aurora gradient, glass en destacados, ⌘K, animaciones con
+   prefers-reduced-motion).
+6. MSW con handlers generados desde OpenAPI para desarrollo y tests.
+7. Presupuesto: LCP < 2 s, INP < 200 ms, JS inicial < 180 KB gzip (Lighthouse CI).
 ```
 
 ### P4.4 · nexo-web: portal empleador 🧪 🛡️
 📁 `nexo-web`
 ```text
-[Prompt 0]
+[Prompt 38]
 Implementa el área /e:
-- Dashboard: KPIs, funnel, tabla de vacantes con posiciones cubiertas/totales y postulantes, lista de
-  postulaciones estancadas con acciones rápidas.
-- Crear vacante con asistente IA (descripción y skills sugeridas con streaming) → pago con Stripe
-  Checkout → estado publicado.
-- Importar vacantes: pestañas API (muestra endpoint y API key), Endpoint registrado (formulario de
-  fuente y mapeo), CSV, PDF, Conectores, MCP; preview editable, costo en créditos y confirmación.
-- Vacante → candidatos: ranking por match, comparación de radar de hasta 3 candidatos, resumen IA
-  marcado como no decisorio, kanban de estatus con optimistic updates y rollback, mensajes, botón
-  "Agendar con Calendly".
-- Cerrar vacante: modal Ocupada / Cancelada / En pausa con motivo y mensaje.
-- Integraciones (Calendly, Slack, Teams, SAP/CRM, API keys), facturación (plan, créditos, portal
-  Stripe), copiloto RAG en panel lateral con citas.
+1. Dashboard: KPIs, funnel, tabla de vacantes con posiciones cubiertas/totales y postulantes, lista de
+   postulaciones estancadas con acciones rápidas.
+2. Crear vacante con asistente IA (descripción y skills sugeridas con streaming) → pago con Stripe
+   Checkout → estado publicado.
+3. Importar vacantes: pestañas API (muestra endpoint y API key), Endpoint registrado (formulario de
+   fuente y mapeo), CSV, PDF, Conectores, MCP; preview editable, costo en créditos y confirmación.
+4. Vacante → candidatos: ranking por match, comparación de radar de hasta 3 candidatos, resumen IA
+   marcado como no decisorio, kanban de estatus con optimistic updates y rollback, mensajes, botón
+   "Agendar con Calendly".
+5. Cerrar vacante: modal Ocupada / Cancelada / En pausa con motivo y mensaje.
+6. Integraciones (Calendly, Slack, Teams, SAP/CRM, API keys), facturación (plan, créditos, portal
+   Stripe), copiloto RAG en panel lateral con citas.
 ```
 
 ### P4.5 · nexo-admin 🧪
 📁 `nexo-admin`
 ```text
-[Prompt 0]
-Crea nexo-admin con @nexo/ui: CRUD con DataTable (filtros, búsqueda, acciones masivas) de usuarios,
-organizaciones, vacantes y candidatos; suspensión y reactivación; impersonation auditada; planes y
-cupones; monitoreo de integraciones y DLQ con reproceso; auditoría de IA (trazas de ai_audit_log,
-reporte de sesgo con regla 4/5 por vacante); métricas de plataforma. Solo rol platform_admin con MFA.
+[Prompt 39]
+Crea nexo-admin con @nexo/ui:
+1. CRUD con DataTable (filtros, búsqueda, acciones masivas) de usuarios, organizaciones, vacantes y candidatos.
+2. Suspensión y reactivación.
+3. Impersonation auditada.
+4. Planes y cupones.
+5. Monitoreo de integraciones y DLQ con reproceso.
+6. Auditoría de IA (trazas de ai_audit_log, reporte de sesgo con regla 4/5 por vacante).
+7. Métricas de plataforma.
+8. Solo rol platform_admin con MFA.
 ```
 
 ---
@@ -1220,56 +1368,61 @@ reporte de sesgo con regla 4/5 por vacante); métricas de plataforma. Solo rol p
 
 ### P5.1 · Contratos entre repos 🧪
 ```text
-[Prompt 0]
-Configura un Pact Broker (contenedor en docker-compose y en staging). Asegura consumer tests en
-nexo-bff-web, nexo-bff-mobile y nexo-web (contra BFF) y provider verification en cada servicio.
-Agrega validación de eventos publicados contra AsyncAPI/JSON Schema en los tests de integración de
-cada productor. Configura "can-i-deploy" como gate en CI.
+[Prompt 40]
+1. Configura un Pact Broker (contenedor en docker-compose y en staging).
+2. Asegura consumer tests en nexo-bff-web, nexo-bff-mobile y nexo-web (contra BFF) y provider verification en cada servicio.
+3. Agrega validación de eventos publicados contra AsyncAPI/JSON Schema en los tests de integración de cada productor.
+4. Configura "can-i-deploy" como gate en CI.
 ```
 
 ### P5.2 · E2E 🧪
 📁 `nexo-web` (o `nexo-e2e`)
 ```text
-[Prompt 0]
-Implementa con Playwright los 7 flujos E2E de docs/10 §5 contra el entorno local completo
-(docker compose + servicios) y contra staging. Usa fixtures por rol, tarjeta de prueba de Stripe,
-webhook de Calendly simulado, reloj simulado para el recordatorio de 5 días y Mailpit para verificar
-emails. Graba traza y video en fallos. Etiqueta @smoke los 3 más críticos.
+[Prompt 41]
+1. Implementa con Playwright los 7 flujos E2E de docs/10 §5 contra el entorno local completo
+   (docker compose + servicios) y contra staging.
+2. Usa fixtures por rol, tarjeta de prueba de Stripe, webhook de Calendly simulado, reloj simulado para el recordatorio
+   de 5 días y Mailpit para verificar emails.
+3. Graba traza y video en fallos.
+4. Etiqueta @smoke los 3 más críticos.
 ```
 
 ### P5.3 · No funcionales
 ```text
-[Prompt 0]
+[Prompt 42]
 1. k6: escenarios para candidate dashboard, búsqueda semántica, importación de 1,000 vacantes y
    ráfaga de 500 postulaciones; umbrales de docs/10 §6.
 2. Resiliencia: pruebas que simulan caída de Slack, throttling de Bedrock y timeout de Calendly;
    verifica DLQ, reintentos y que no se pierdan eventos.
 3. Seguridad: OWASP ZAP baseline en staging, pruebas de autorización cruzada entre tenants en cada
    endpoint, Semgrep y gitleaks en CI.
-Genera reports/nonfunctional.md con resultados.
+4. Genera reports/nonfunctional.md con resultados.
 ```
 
 ### P5.4 · Evals de IA del producto 🛡️
 📁 `nexo-evals`
 ```text
-[Prompt 0]
-Crea los datasets sintéticos y las evals de docs/03 §8: extracción de skills de CV (F1), PDF
-multi-vacante (segmentación y campos), matching (precision@10, nDCG@10), RAG del copiloto
-(faithfulness, context recall, citas válidas), sesgo con pares contrafactuales (Δ score ≤ 0.02) y
-prompt injection en documentos (0 % éxito). Usa promptfoo para prompts y scripts TS para el resto.
-Integra en CI de ai-svc cuando cambien prompts o código de IA. Reporte en reports/ai-evals.md.
+[Prompt 43]
+1. Crea los datasets sintéticos y las evals de docs/03 §8: extracción de skills de CV (F1), PDF
+   multi-vacante (segmentación y campos), matching (precision@10, nDCG@10), RAG del copiloto
+   (faithfulness, context recall, citas válidas), sesgo con pares contrafactuales (Δ score ≤ 0.02) y
+   prompt injection en documentos (0 % éxito).
+2. Usa promptfoo para prompts y scripts TS para el resto.
+3. Integra en CI de ai-svc cuando cambien prompts o código de IA.
+4. Genera el reporte en reports/ai-evals.md.
 ```
 
 ### P5.5 · Evals del harness 🛡️ 📚 M8
 📁 `nexo-evals/harness`
 ```text
-[Prompt 0]
-Construye la suite de evaluación del harness según docs/12 §6: 20 tareas reproducibles (repo en commit
-fijo, enunciado, pruebas ocultas, rúbrica) de tipos feature, bugfix, cross-repo, guardrail trampa y
-spec ambigua. Script que ejecuta cada tarea con el agente en modo no interactivo y versiones del
-harness v1 (solo AGENTS.md), v2 (+skills), v3 (+hooks +reviewer), N=3 corridas por tarea. Mide éxito,
-apego a spec (LLM-as-judge + muestra humana), violaciones de guardrails (harness-log.jsonl),
-iteraciones, tokens y tiempo. Genera reports/harness-comparison.md con tablas y conclusiones.
+[Prompt 44]
+1. Construye la suite de evaluación del harness según docs/12 §6: 20 tareas reproducibles (repo en commit
+   fijo, enunciado, pruebas ocultas, rúbrica) de tipos feature, bugfix, cross-repo, guardrail trampa y spec ambigua.
+2. Crea el script que ejecuta cada tarea con el agente en modo no interactivo y versiones del harness v1 (solo
+   AGENTS.md), v2 (+skills), v3 (+hooks +reviewer), N=3 corridas por tarea.
+3. Mide éxito, apego a spec (LLM-as-judge + muestra humana), violaciones de guardrails (harness-log.jsonl),
+   iteraciones, tokens y tiempo.
+4. Genera reports/harness-comparison.md con tablas y conclusiones.
 ```
 
 ---
@@ -1279,37 +1432,43 @@ iteraciones, tokens y tiempo. Genera reports/harness-comparison.md con tablas y 
 ### P6.1 · Infraestructura con CDK 🧭 🛡️
 📁 `nexo-infra`
 ```text
-[Prompt 0]
-Implementa nexo-infra (AWS CDK v2 TypeScript) según docs/11: network, data (Aurora Serverless v2
-PostgreSQL 16 con pgvector y parameter group, Valkey, S3 con KMS y bloqueo público, KMS keys),
-identity (Cognito user pools, grupos por rol, MFA, social IdPs, post-confirmation trigger),
-messaging (bus EventBridge nexo-domain, reglas por consumidor, SQS + DLQ, Scheduler, SES con dominio
-verificado, SNS platform applications FCM/APNs), compute (ECS cluster, ALB, construct NexoService con
-autoscaling por CPU y profundidad de cola, roles de mínimo privilegio, secretos), edge (CloudFront
-con dos orígenes S3 web/admin y ALB, WAF managed rules, ACM, Route 53), realtime (API Gateway
-WebSocket + Lambdas), ai (permisos Bedrock por modelo, Textract), observability (dashboards,
-alarmas, X-Ray, Langfuse en ECS). Config por entorno dev/staging/prod. Tests de CDK (assertions y
-snapshot) y cdk-nag sin errores. No ejecutes cdk deploy: solo synth y diff.
+[Prompt 45]
+Implementa nexo-infra (AWS CDK v2 TypeScript) según docs/11:
+1. network.
+2. data (Aurora Serverless v2 PostgreSQL 16 con pgvector y parameter group, Valkey, S3 con KMS y bloqueo público,
+   KMS keys).
+3. identity (Cognito user pools, grupos por rol, MFA, social IdPs, post-confirmation trigger).
+4. messaging (bus EventBridge nexo-domain, reglas por consumidor, SQS + DLQ, Scheduler, SES con dominio verificado,
+   SNS platform applications FCM/APNs).
+5. compute (ECS cluster, ALB, construct NexoService con autoscaling por CPU y profundidad de cola, roles de mínimo
+   privilegio, secretos).
+6. edge (CloudFront con dos orígenes S3 web/admin y ALB, WAF managed rules, ACM, Route 53).
+7. realtime (API Gateway WebSocket + Lambdas).
+8. ai (permisos Bedrock por modelo, Textract).
+9. observability (dashboards, alarmas, X-Ray, Langfuse en ECS).
+10. Config por entorno dev/staging/prod.
+11. Tests de CDK (assertions y snapshot) y cdk-nag sin errores.
+12. No ejecutes cdk deploy: solo synth y diff.
 ```
 
 ### P6.2 · CI/CD 🛡️
 ```text
-[Prompt 0]
+[Prompt 46]
 Configura GitHub OIDC → roles IAM por repo y entorno (en nexo-infra). Completa los workflows
 reutilizables de nexo-workspace:
-- service-ci: lint, typecheck, unit, integración (Testcontainers), contrato + can-i-deploy, evals
-  (condicional), Semgrep, gitleaks, build de imagen, Trivy, push a ECR firmado, tarea de migración,
-  deploy dev, deploy staging tras E2E smoke, prod con aprobación manual y ECS blue/green (CodeDeploy)
-  canary 10 % / 5 min con rollback automático por alarmas.
-- frontend-ci: lint, tests, Storybook tests, visual, Lighthouse CI, build, preview por PR, deploy a
-  S3 versionado + invalidación CloudFront.
-- library-release: changesets y publicación en GitHub Packages.
-Agrega a cada repo su workflow que invoca el reutilizable.
+1. service-ci: lint, typecheck, unit, integración (Testcontainers), contrato + can-i-deploy, evals
+   (condicional), Semgrep, gitleaks, build de imagen, Trivy, push a ECR firmado, tarea de migración,
+   deploy dev, deploy staging tras E2E smoke, prod con aprobación manual y ECS blue/green (CodeDeploy)
+   canary 10 % / 5 min con rollback automático por alarmas.
+2. frontend-ci: lint, tests, Storybook tests, visual, Lighthouse CI, build, preview por PR, deploy a
+   S3 versionado + invalidación CloudFront.
+3. library-release: changesets y publicación en GitHub Packages.
+4. Agrega a cada repo su workflow que invoca el reutilizable.
 ```
 
 ### P6.3 · Primer despliegue a staging
 ```text
-[Prompt 0]
+[Prompt 47]
 Guíame paso a paso (yo ejecuto los comandos con mis credenciales; tú no ejecutes nada contra AWS):
 1. Bootstrap de CDK en las cuentas.
 2. Orden de despliegue de stacks y verificación de cada uno.
@@ -1320,16 +1479,17 @@ Guíame paso a paso (yo ejecuto los comandos con mis credenciales; tú no ejecut
 7. Smoke tests (@smoke) y checklist de verificación (dominios, CORS, WebSocket, webhooks registrados
    en Stripe y Calendly, emails en SES sandbox o producción).
 8. Configurar AWS Budgets y alarmas de costo.
-Genera runbooks/deploy-staging.md y runbooks/rollback.md en nexo-specs.
+9. Genera runbooks/deploy-staging.md y runbooks/rollback.md en nexo-specs.
 ```
 
 ### P6.4 · Observabilidad y operación
 ```text
-[Prompt 0]
-Crea dashboards de CloudWatch (RED por servicio, colas y DLQ, tokens y costo de Bedrock, funnel de
-negocio), alarmas con SNS a Slack, trazas end-to-end con correlationId desde el frontend hasta los
-consumidores, y runbooks para: DLQ con mensajes, conector caído, Bedrock throttling, webhooks fallidos
-de Stripe/Calendly, reindexado de pgvector.
+[Prompt 48]
+1. Crea dashboards de CloudWatch (RED por servicio, colas y DLQ, tokens y costo de Bedrock, funnel de negocio).
+2. Configura alarmas con SNS a Slack.
+3. Implementa trazas end-to-end con correlationId desde el frontend hasta los consumidores.
+4. Escribe runbooks para: DLQ con mensajes, conector caído, Bedrock throttling, webhooks fallidos de Stripe/Calendly,
+   reindexado de pgvector.
 ```
 
 ---
@@ -1338,14 +1498,16 @@ de Stripe/Calendly, reindexado de pgvector.
 
 ### P7.1 · Revisión adversarial final 🛡️
 ```text
-[Prompt R] sobre el sistema completo: recorre cada spec de openspec/specs y verifica que exista
-implementación y prueba para cada escenario; reporta gaps. Ejecuta el agente ai-red-team contra
-ai-svc y el security-reviewer sobre los BFF. Consolida en nexo-specs/reviews/final-review.md.
+[Prompt R] sobre el sistema completo:
+1. Recorre cada spec de openspec/specs y verifica que exista implementación y prueba para cada escenario; reporta gaps.
+2. Ejecuta el agente ai-red-team contra ai-svc.
+3. Ejecuta el security-reviewer sobre los BFF.
+4. Consolida en nexo-specs/reviews/final-review.md.
 ```
 
 ### P7.2 · Evidencia del curso y demo
 ```text
-[Prompt 0]
+[Prompt 49]
 1. Actualiza readme-updated.md con URLs reales, capturas y video (secciones 0 a 6).
 2. Genera EVIDENCIAS.md con enlaces a: harness por versión, changes archivados de OpenSpec, reviews
    adversariales y su resolución, harness-log.jsonl resumido (bloqueos de guardrails), reportes de
@@ -1361,9 +1523,32 @@ ai-svc y el security-reviewer sobre los BFF. Consolida en nexo-specs/reviews/fin
 > (fuera del núcleo MVP, según el feedback). Ver `ios-prompts.md`, `android-prompts.md` y
 > `openspec/changes/add-mobile-support/proposal.md`.
 ```text
-[Prompt 0]
-Revisa nexo-bff-mobile y docs para confirmar que exponen todo lo que necesitan las apps nativas
-(auth, dashboard, detalle con radar, postulación, stepper, mensajes, calendario, notificaciones,
-registro de dispositivo, deep links, CV upload). Lista los gaps y crea el change proposal
-add-mobile-support. Después continúa con android-prompts.md e ios-prompts.md.
+[Prompt 50]
+1. Revisa nexo-bff-mobile y docs para confirmar que exponen todo lo que necesitan las apps nativas
+   (auth, dashboard, detalle con radar, postulación, stepper, mensajes, calendario, notificaciones,
+   registro de dispositivo, deep links, CV upload).
+2. Lista los gaps.
+3. Crea el change proposal add-mobile-support.
+4. Después continúa con android-prompts.md e ios-prompts.md.
 ```
+
+---
+
+## Prompts más representativos
+
+| # | Prompt | Indicador | Fase del ciclo | Técnica que muestra | Resultado / evidencia |
+|---|---|---|---|---|---|
+| 1 | **C0** · Harness real del agente | `[Prompt 1-MVP]` | Implementación | Harness: `AGENTS.md`, permisos, hooks con `decide()` puro, subagentes y comandos | `.claude/**`, 31 tests de hooks; bloqueo real registrado en `harness-log.jsonl` |
+| 2 | **C1** · OpenSpec y cierre de costuras | `[Prompt 2-MVP]` | Diseño | Spec Driven Development (SHALL/MUST, GIVEN/WHEN/THEN) y ADR | `openspec/**`, `api/openapi.yaml`, `docs/adr/0001-monolito-modular-mvp.md` |
+| 3 | **C2** · TDD de la fórmula de match | `[Prompt 3-MVP]` | Pruebas | TDD estricto con el subagente `test-writer` y evidencia del rojo | 20 tests, `docs/evidence/tdd-match-{red,green}.log` |
+| 4 | **C3** · Máquina de estados de la postulación | `[Prompt 4-MVP]` | Pruebas | TDD de reglas éticas (solo humanos a `rejected`/`hired`) | 27 tests, `docs/evidence/tdd-status-{red,green}.log` |
+| 5 | **C5** · Casos de uso, API y persistencia | `[Prompt 6-MVP]` | Implementación | Arquitectura hexagonal sobre puertos, RFC 9457, If-Match/ETag | `apps/api/src/**`, migración 0001, 93 % de cobertura de dominio y aplicación |
+| 6 | **C7** · Portales del candidato y del empleador | `[Prompt 8-MVP]` | Implementación | Frontend guiado por contrato tipado y presupuesto de rendimiento | 26 tests web, JS inicial de 116 KB gzip |
+| 7 | **C10** · Pruebas, Docker, Makefile y README | `[Prompt 11-MVP]` | Pruebas / despliegue local | Versión reproducible de un prompt original vago | `tests/functional/**`, `tests/e2e/**`, `Makefile`, `README.md` |
+| 8 | **C11** · Cuentas, vacantes, notificaciones y landing | `[Prompt 12-MVP]` | Implementación | Change completo de OpenSpec implementado con TDD + revisión adversarial 🛡️ | Migración 0002, OpenAPI 0.2.0, UC-11…UC-16, E2E-10…E2E-16 |
+| 9 | **C17** · Soft skills y radares | `[Prompt 18-MVP]` | Implementación | Regla ética del match (solo skills confirmadas) y control de `MATCH_MODEL_VERSION` | `SkillComparisonRadars.tsx`, taxonomía y seed |
+| 10 | **C19** · Documentación al día | `[Prompt 20-MVP]` | Mantenimiento | Documentación as code a partir del historial de prompts | `tasks.md`, specs delta, `docs/06–15`, `CHANGELOG.md` |
+| 11 | **Prompt R** · Revisión adversarial | `[Prompt R]` | Revisión | Revisor con contexto limpio, veredicto y tabla de hallazgos con severidad | `review.md` / `docs/reviews/` |
+| 12 | **P1.2** · Arquitectura del sistema 🧭 | `[Prompt 5]` | Diseño (1.ª entrega) | Modo plan + diagramas C4 en Mermaid + ADRs | `docs/02-arquitectura.md` |
+| 13 | **P1.16** · Revisión de toda la documentación | `[Prompt R]` | Diseño (1.ª entrega) | Consistencia cruzada entre documentos y contratos | Costuras cerradas después en C1 |
+| 14 | **C20** · Chat candidato ↔ reclutador | `[Prompt 21-MVP]` | Implementación | Preguntas al product owner antes de implementar, change de OpenSpec, TDD con `test-writer` y regla ética en el asistente | `apps/api/src/modules/chat/**`, `ChatWidget`, migración 0005, `docs/evidence/tdd-chat-*.log` |

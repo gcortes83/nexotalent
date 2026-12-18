@@ -2,6 +2,26 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado semántico.
 
+## [Unreleased] · 0.3.0 · Chat candidato ↔ reclutador (change `add-recruiter-chat`)
+
+### Added
+- Chat por vacante entre el candidato y los reclutadores de la organización (`src/modules/chat`, migración expand-only `0005_recruiter_chat.sql`, esquema `chat`). Rutas `/v1/chat/**` y OpenAPI **0.3.0** (etiqueta `Chat`; esquemas `ChatConversation`, `ChatMessage`, `ChatAttachment`, `ChatContact`).
+- Asistente **determinista** ES/EN (sin LLM ni RAG): salario en US$, modalidad, skills (obligatorias), posiciones disponibles, estatus de la postulación, proceso, entrevista, cómo postular, saludo y gracias. Nunca promete decisiones de contratación ni repite el texto del candidato.
+- Escalamiento con **`#Reclutador`** (`#Recruiter`): aviso del sistema, alerta `needsRecruiter` para la organización y el asistente deja de responder.
+- Mensajes de texto (≤ 2000), datos de contacto (teléfono opcional) y adjuntos PNG/JPG/WEBP/PDF/TXT de hasta 5 MB validados por *magic bytes*; descarga solo para participantes con `nosniff`, CSP `sandbox` y `no-store`.
+- Widget flotante abajo a la derecha (`ChatWidget`, según el mock de `docs/chat/`): contador de no leídos, burbuja de bienvenida descartable, lista de conversaciones, marca de agua «#Reclutador», 📎 adjuntar y 👤 compartir contacto; polling de 4 s.
+- Sonidos distintos con Web Audio API: **notificación** (alerta `#Reclutador`, dos tonos) y **mensaje nuevo** (un tono), con silencio recordado (`nexo.chatMuted`).
+- Botón «💬 Preguntar sobre esta vacante» en el detalle de la vacante.
+- Pruebas: `chat-domain` (unit), `chat` (HTTP), caso de chat en `postgres-adapters` (integración), `ChatWidget` y `chat-sounds` (web). Evidencias `docs/evidence/tdd-chat-red.log` y `tdd-chat-green.log`.
+- Documentación: arquitectura (docs/02 §9), modelo de datos (docs/06), API (docs/07 §1.3), frontend (docs/08 §7), funcionalidades operativas (docs/16 §10), guía de pruebas (docs/17 F11 con 6 capturas nuevas) y prompt C20 en `prompts.md`.
+
+### Security
+- Revisión adversarial (`docs/reviews/2026-12-17-recruiter-chat.md`): extensión forzada según el tipo detectado y sin caracteres bidi en nombres de adjuntos, lectura que no borra alertas que llegan durante la consulta, límite por usuario y minuto (`429`), cuota de 20 adjuntos por conversación, sin alertas `#Reclutador` duplicadas, respuestas del asistente ≤ 2000 caracteres, `filename*` RFC 5987 y rutas de CV/importación que rechazan imágenes.
+
+### Changed
+- `make db-seed` también reinicia las tablas del chat (`TRUNCATE` incluye `chat.*`).
+- Los toasts suben cuando el botón del chat está visible para no encimarse.
+
 ## [Unreleased] · 0.2.0 · Cuentas, gestión de vacantes y notificaciones (change `add-accounts-jobs-notifications`)
 
 ### Added

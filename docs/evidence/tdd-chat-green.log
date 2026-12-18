@@ -1,0 +1,21 @@
+# TDD verde · change add-recruiter-chat · 2026-12-18T00:35:41Z (tras la revisión adversarial)
+
+$ npx vitest run test/unit/chat-domain.test.ts test/http/chat.test.ts (apps/api)
+ Test Files  2 passed (2)
+      Tests  121 passed (121)
+
+$ npx vitest run src/components/chat-sounds.test.ts src/components/ChatWidget.test.tsx (apps/web)
+ Test Files  2 passed (2)
+      Tests  13 passed (13)
+
+$ make test-int (PostgreSQL 16 + pgvector real)
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+
+$ npm test (raíz)
+ Test Files  13 passed (13)
+      Tests  258 passed (258)
+ Test Files  13 passed (13)
+      Tests  95 passed (95)
+ℹ pass 31
+ℹ fail 0

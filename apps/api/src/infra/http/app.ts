@@ -43,6 +43,15 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from '../../modules/notifications/application/notifications.js';
+import {
+  getAttachment,
+  listConversations,
+  listMessages,
+  openConversation,
+  sendAttachment,
+  sendMessage,
+} from '../../modules/chat/application/chat.js';
+import { MAX_CHAT_TEXT } from '../../modules/chat/domain/chat.js';
 import type { OutboxEmail } from '../email/email-senders.js';
 import { documentText, MAX_UPLOAD_BYTES, PDF_TYPE } from '../files/document-text.js';
 import { getPublishedJob, searchPublishedJobs } from '../../modules/jobs/application/jobs.js';
@@ -95,12 +104,14 @@ export async function buildApp(deps: Deps, config: AppConfig): Promise<FastifyIn
 
   // Archivos (CV y vacantes) como cuerpo binario: PDF, texto, Markdown y CSV (máx. 5 MB).
   app.addContentTypeParser(
-    [PDF_TYPE, 'text/plain', 'text/markdown', 'text/csv', 'application/octet-stream'],
+    [PDF_TYPE, 'text/plain', 'text/markdown', 'text/csv', 'application/octet-stream', 'image/png', 'image/jpeg', 'image/webp'],
     { parseAs: 'buffer', bodyLimit: MAX_UPLOAD_BYTES },
     (_req, body, done) => done(null, body),
   );
   const fileBody = (req: { body: unknown; headers: Record<string, unknown> }) => {
     if (!Buffer.isBuffer(req.body)) throw new ValidationError('Envía el archivo como cuerpo (application/pdf, text/plain o text/csv)');
+    // Las imágenes solo se aceptan como adjuntos del chat; aquí serían texto basura.
+    if (String(req.headers['content-type'] ?? '').startsWith('image/')) throw new ValidationError('Tipo de archivo no permitido');
     return documentText(req.body, String(req.headers['content-type'] ?? ''));
   };
 
@@ -268,6 +279,74 @@ export async function buildApp(deps: Deps, config: AppConfig): Promise<FastifyIn
   app.post('/v1/notifications/read-all', async (req, reply) => {
     await markAllNotificationsRead(deps, (await requireUser(req)).id);
     return reply.status(204).send();
+  });
+
+  // ── Chat candidato ↔ reclutador (change add-recruiter-chat) ─────────────────────
+  const rfc5987 = (v: string) => encodeURIComponent(v).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+  const chatLang = z.enum(['es', 'en']).default('es');
+  /**
+   * Límite por usuario y minuto para escribir en el chat (ventana deslizante en memoria del proceso). En el MVP corre
+   * una sola instancia; al desplegarse lo sustituye el throttling de API Gateway/WAF.
+   */
+  const CHAT_LIMITS = { open: 20, message: 30, attachment: 10 } as const;
+  const chatHits = new Map<string, number[]>();
+  const chatRateLimit = (userId: string, bucket: keyof typeof CHAT_LIMITS) => {
+    const now = Date.now();
+    const key = `${bucket}:${userId}`;
+    const recent = (chatHits.get(key) ?? []).filter((t) => now - t < 60_000);
+    if (recent.length >= CHAT_LIMITS[bucket]) {
+      throw new DomainError(429, 'rate-limited', 'Demasiados mensajes en poco tiempo; espera un momento');
+    }
+    recent.push(now);
+    chatHits.set(key, recent);
+    if (chatHits.size > 10_000) chatHits.clear();
+  };
+  const chatMessageSchema = z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('text'), text: z.string().trim().min(1).max(MAX_CHAT_TEXT), lang: chatLang }),
+    z.object({
+      kind: z.literal('contact'),
+      contact: z.object({
+        name: z.string().trim().min(1).max(120),
+        email: z.email().max(200),
+        phone: z.string().trim().regex(/^[+\d\s().-]{6,30}$/).nullish().transform((v) => v || null),
+      }),
+    }),
+  ]);
+  app.get('/v1/chat/conversations', async (req) => listConversations(deps, await requireUser(req)));
+  app.post('/v1/chat/conversations', async (req, reply) => {
+    const user = await requireUser(req, 'candidate');
+    chatRateLimit(user.id, 'open');
+    const { jobId, lang } = z.object({ jobId: z.string().min(1).max(64), lang: chatLang }).parse(req.body);
+    const res = await openConversation(deps, user, jobId, lang);
+    return reply.status(res.created ? 201 : 200).send(res);
+  });
+  app.get('/v1/chat/conversations/:id/messages', async (req) =>
+    listMessages(deps, await requireUser(req), idParam.parse(req.params).id));
+  app.post('/v1/chat/conversations/:id/messages', async (req, reply) => {
+    const user = await requireUser(req);
+    chatRateLimit(user.id, 'message');
+    const res = await sendMessage(deps, user, idParam.parse(req.params).id, chatMessageSchema.parse(req.body));
+    return reply.status(201).send(res);
+  });
+  app.post('/v1/chat/conversations/:id/attachments', async (req, reply) => {
+    const user = await requireUser(req);
+    chatRateLimit(user.id, 'attachment');
+    const { fileName } = z.object({ fileName: z.string().max(200).default('archivo') }).parse(req.query);
+    if (!Buffer.isBuffer(req.body)) throw new ValidationError('Envía el archivo como cuerpo (PNG, JPG, WEBP, PDF o TXT)');
+    const res = await sendAttachment(deps, user, idParam.parse(req.params).id, req.body, String(req.headers['content-type'] ?? ''), fileName);
+    return reply.status(201).send(res);
+  });
+  app.get('/v1/chat/attachments/:id', async (req, reply) => {
+    const file = await getAttachment(deps, await requireUser(req), idParam.parse(req.params).id);
+    const asciiName = file.fileName.replace(/[^\x20-\x7e]|["\\]/g, '_');
+    const disposition = file.kind === 'image' ? 'inline' : 'attachment';
+    return reply
+      .header('Content-Type', file.contentType === 'text/plain' ? 'text/plain; charset=utf-8' : file.contentType)
+      .header('X-Content-Type-Options', 'nosniff')
+      .header('Content-Security-Policy', "default-src 'none'; img-src 'self'; sandbox")
+      .header('Cache-Control', 'private, no-store')
+      .header('Content-Disposition', `${disposition}; filename="${asciiName}"; filename*=UTF-8''${rfc5987(file.fileName)}`)
+      .send(file.data);
   });
 
   // ── Solo desarrollo: correos simulados (EMAIL_PROVIDER=log) ─────────────────────

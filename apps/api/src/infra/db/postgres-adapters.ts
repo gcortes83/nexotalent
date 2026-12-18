@@ -11,6 +11,7 @@ import type { Clock } from '../../shared/clock.js';
 import { ConflictError, PreconditionFailedError } from '../../shared/errors.js';
 import { aiAdapters } from '../ai/mock-ai.js';
 import { createLogEmailSender } from '../email/email-senders.js';
+import { createChatRepo } from './chat-adapter.js';
 
 type Sql = postgres.Sql;
 type Row = Record<string, any>;
@@ -182,6 +183,7 @@ export function createPostgresDeps(databaseUrl: string, clock: Clock, email: Ema
       },
       create: async (o) => void (await sql`INSERT INTO identity.organization (id, name) VALUES (${o.id}, ${o.name})`),
     },
+    chat: createChatRepo(sql),
     notifications: {
       create: async (n) => {
         await sql`INSERT INTO notifications.notification (id, user_id, kind, title, body, data, read_at, created_at)

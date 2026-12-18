@@ -3,6 +3,16 @@
 Plataforma de reclutamiento con **match explicable** entre vacantes y candidatos. Este repositorio contiene el núcleo de punta a punta:
 subir CV → confirmar skills → radar y score → postular → stepper → el reclutador cambia el estatus.
 
+> 📚 **Documentación técnica:** [docs/README.md](docs/README.md) es el índice de los 18 documentos del proyecto: visión,
+> arquitectura, IA, datos, API, UX, seguridad, testing, historias, tickets, roadmap,
+> [Funcionalidades Operativas](docs/16-funcionalidades-operativas.md) (lo que ya funciona en código), la
+> [Guía de pruebas](docs/17-guia-de-pruebas.md) (cómo probar cada flujo, incluido el chat con el reclutador) y el
+> [Reporte de pruebas](docs/18-reporte-de-pruebas.md) (resultados de unitarias, integración, funcionales y E2E).
+
+> 🎬 **Video demo (2:07, narrado en español):** [ver en YouTube](https://youtu.be/pIx8DdTN6Ng) · flujos del empleador
+> (registro, publicar vacante, chat y cambio de estatus) y del candidato (registro, CV y skills, match explicable,
+> postulación, chat con `#Reclutador` y notificación). Se regenera con `node tests/e2e/record-demo.mjs`.
+
 | Ruta | Qué es |
 |---|---|
 | `apps/api` | API · Node 24 + TypeScript + Fastify 5 + Zod, monolito modular hexagonal, PostgreSQL 16 + pgvector |
@@ -36,6 +46,11 @@ make docker-down   # detiene todo (el volumen de datos se conserva)
 ```
 
 En Docker, nginx sirve la SPA y reenvía `/v1` y `/health` a la API (mismo origen, sin CORS). Cada `make docker-up` vuelve a cargar los datos de demo.
+
+> ✅ **¿La aplicación ya está arriba?** Sigue la [Guía de pruebas](docs/17-guia-de-pruebas.md) para recorrer los flujos
+> principales (F1–F11: vacantes, registro, publicación, CV y skills, match, cambio de estatus, importación, cierre,
+> dashboards, idioma y chat con el reclutador) con credenciales, datos de prueba, payloads y capturas. Los resultados
+> de las pruebas automatizadas están en el [Reporte de pruebas](docs/18-reporte-de-pruebas.md).
 
 ### URLs para probar en local
 
@@ -251,7 +266,7 @@ Aun no disponible - `https://app.nexotalent.ai` (staging en AWS) · Storybook: `
 
 **Panel admin:** `![Admin]({{docs/img/13-admin.png}})`
 
-**Videotutorial:** `{{https://youtu.be/...}}`
+**Videotutorial:** [https://youtu.be/pIx8DdTN6Ng](https://youtu.be/pIx8DdTN6Ng) (2:07, narrado en español): flujos principales del empleador y del candidato en funcionamiento.
 
 ### **1.4. Instrucciones de instalación:**
 
@@ -267,6 +282,7 @@ make test         # unitarias; con la app levantada: make test-functional y make
 ```
 
 Instrucciones completas, URLs, cuentas de demo y todos los comandos `make`: ver [Inicio rápido](#inicio-rápido).
+Con la aplicación levantada, prueba cada flujo con la [Guía de pruebas](docs/17-guia-de-pruebas.md).
 
 ---
 
