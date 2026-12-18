@@ -18,7 +18,10 @@ export interface Notification {
 export interface EmailMessage {
   to: string;
   subject: string;
+  /** Versión de texto plano (alternativa para clientes sin HTML). */
   text: string;
+  /** Versión HTML de la plantilla (`email-template.ts`). */
+  html?: string;
 }
 
 /** Estatus que cuentan como "seleccionado" para el candidato (toast destacado + email). */

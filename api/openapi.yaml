@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: NexoTalent AI · API del núcleo MVP
-  version: 0.3.0
+  version: 0.3.1
   description: |
     Contrato del núcleo MVP (change `add-core-mvp`). Errores en RFC 9457 (`application/problem+json`).
     Autenticación Bearer JWT: `POST /v1/auth/login` (correo + contraseña) o `POST /v1/auth/demo-login` (solo DEMO_AUTH).
@@ -24,6 +24,8 @@ tags:
   - name: Notifications
   - name: Chat
     description: 'Chat candidato ↔ reclutador por vacante: asistente determinista, escalamiento #Reclutador y adjuntos'
+  - name: Dev
+    description: 'Solo desarrollo (DEMO_AUTH=true y EMAIL_PROVIDER=log): correos simulados. En cualquier otro modo responden 404.'
 paths:
   /health:
     get:
@@ -671,6 +673,51 @@ paths:
             image/webp: { schema: { type: string, format: binary } }
             application/pdf: { schema: { type: string, format: binary } }
             text/plain: { schema: { type: string } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /v1/dev/emails:
+    get:
+      operationId: listDevEmails
+      summary: Correos simulados más recientes (máx. 100, el más reciente primero)
+      tags: [Dev]
+      security: []
+      responses:
+        '200':
+          description: Bandeja simulada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [to, subject, text, sentAt]
+                      properties:
+                        to: { type: string, format: email }
+                        subject: { type: string }
+                        text: { type: string, description: Versión de texto plano }
+                        html: { type: string, description: Versión HTML de la plantilla }
+                        sentAt: { type: string, format: date-time }
+        '404': { $ref: '#/components/responses/Problem' }
+  /v1/dev/emails/{index}/html:
+    parameters:
+      - name: index
+        in: path
+        required: true
+        description: Posición en la bandeja (0 = el más reciente)
+        schema: { type: integer, minimum: 0, maximum: 99 }
+    get:
+      operationId: previewDevEmail
+      summary: Vista previa del correo simulado ya renderizado (CSP sin scripts, nosniff)
+      tags: [Dev]
+      security: []
+      responses:
+        '200':
+          description: HTML del correo
+          content:
+            text/html: { schema: { type: string } }
         '404': { $ref: '#/components/responses/Problem' }
 components:
   securitySchemes:

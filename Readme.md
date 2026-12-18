@@ -1151,7 +1151,7 @@ añadidos.
 5. **Harness y operación:**
    - `.claude/` con hooks `block-dangerous`, `protect-files` y `pii-guard`, subagentes (`adversarial-reviewer`, `test-writer`, `spec-checker`) y comandos `/tdd` y `/review-pr`.
    - `AGENTS.md`, `Makefile`, `docker-compose.yml` con Dockerfiles de API y web, y CI en `.github/workflows/ci.yml`.
-6. **Documentación:** `openspec/` (project, specs y changes), `docs/04`, `06`–`08`, `10`, `13`–`15`, ADR-0001, evidencias de TDD en `docs/evidence/`, prompts C0–C19, `feedback.md` y `CHANGELOG.md`.
+6. **Documentación:** `openspec/` (project, specs y changes), `docs/04`, `06`–`08`, `10`, `13`–`15`, ADR-0001, evidencias de TDD en `docs/evidence/`, prompts C0–C19, `docs/feedback/feedback.md` y `CHANGELOG.md`.
 
 *Commits*
 - `eb0b9da` feat: núcleo MVP web y change `add-accounts-jobs-notifications`.

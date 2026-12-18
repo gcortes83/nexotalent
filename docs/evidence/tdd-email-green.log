@@ -1,0 +1,9 @@
+
+ RUN  v4.1.12 /Users/guillermocortes/development/training/LIDR/project/nexotalent/apps/api
+
+
+ Test Files  4 passed (4)
+      Tests  38 passed (38)
+   Start at  19:29:52
+   Duration  603ms (transform 210ms, setup 0ms, import 415ms, tests 254ms, environment 0ms)
+

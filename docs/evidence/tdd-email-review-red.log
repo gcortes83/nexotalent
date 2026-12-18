@@ -1,0 +1,288 @@
+
+ RUN  v4.1.12 /Users/guillermocortes/development/training/LIDR/project/nexotalent/apps/api
+
+ ❯ |unit| test/unit/email-template.test.ts (22 tests | 4 failed) 17ms
+     × appUrl inseguro (javascript:alert(1)) → usa DEFAULT_APP_URL 7ms
+     × appUrl inseguro (data:text/html,x) → usa DEFAULT_APP_URL 4ms
+     × appUrl inseguro (no es una url) → usa DEFAULT_APP_URL 2ms
+     × el pie no menciona datos de demostración (sirve también fuera de la demo) 1ms
+ ❯ |unit| test/unit/config.test.ts (6 tests | 1 failed) 7ms
+     × APP_URL por defecto y solo http(s) 3ms
+ ❯ |http| test/http/email-templates.test.ts (7 tests | 1 failed) 255ms
+     × GET /v1/dev/emails/0/html devuelve el HTML con cabeceras seguras 15ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| test/unit/config.test.ts > loadEnv > APP_URL por defecto y solo http(s)
+AssertionError: expected [Function] to throw an error
+
+- Expected:
+null
+
++ Received:
+undefined
+
+ ❯ test/unit/config.test.ts:31:83
+     29|     expect(loadEnv({ JWT_SECRET: SECRET }).APP_URL).toBe('http://local…
+     30|     expect(loadEnv({ JWT_SECRET: SECRET, APP_URL: 'https://nexo.exampl…
+     31|     expect(() => loadEnv({ JWT_SECRET: SECRET, APP_URL: 'javascript:al…
+       |                                                                                   ^
+     32|     expect(() => loadEnv({ JWT_SECRET: SECRET, APP_URL: 'data:text/htm…
+     33|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  |unit| test/unit/email-template.test.ts > renderNotificationEmail · botón de acción > appUrl inseguro (javascript:alert(1)) → usa DEFAULT_APP_URL
+AssertionError: expected '<!DOCTYPE html>\n<html lang="es">\n<h…' to contain 'href="http://localhost:5173/c/dashboa…'
+
+- Expected
++ Received
+
+- href="http://localhost:5173/c/dashboard"
++ <!DOCTYPE html>
++ <html lang="es">
++ <head>
++ <meta charset="utf-8">
++ <meta name="viewport" content="width=device-width, initial-scale=1">
++ <meta name="color-scheme" content="light">
++ <title>¡Fuiste preseleccionado!</title>
++ </head>
++ <body style="margin:0;padding:0;background:#f4f5fb;font-family:Segoe UI,Helvetica,Arial,sans-serif;color:#1f2433;">
++ <div style="display:none;max-height:0;overflow:hidden;opacity:0;">Tu postulación a Backend Engineer Node.js avanzó a preselección.</div>
++ <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5fb;padding:32px 12px;">
++ <tr><td align="center">
++ <table role="presentation" width="100%" cellpadding="0" cellspacing="0" data-tone="celebrate" style="max-width:600px;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e4e6f0;">
++ <tr><td style="background:#161a26;padding:20px 28px;">
++ <span style="font-size:22px;font-weight:700;color:#ffffff;">Nexo<span style="color:#22d3ee;">Talent</span> AI</span>
++ <span style="display:block;font-size:12px;color:#a5adc6;margin-top:2px;">Reclutamiento con match explicable</span>
++ </td></tr>
++ <tr><td style="height:4px;background:#16a34a;font-size:0;line-height:0;">&nbsp;</td></tr>
++ <tr><td style="padding:28px 28px 8px;">
++ <span style="display:inline-block;background:#ecfdf5;color:#16a34a;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;">🎉 ¡Buenas noticias!</span>
++ <p style="margin:18px 0 6px;font-size:15px;">Hola Ana Ejemplo:</p>
++ <h1 style="margin:0 0 12px;font-size:24px;line-height:1.3;color:#16a34a;">¡Fuiste preseleccionado!</h1>
++ <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">Tu postulación a Backend Engineer Node.js avanzó a preselección.</p>
++ <p style="margin:0 0 20px;padding:12px 14px;background:#f8f9fc;border-left:3px solid #16a34a;font-size:14px;color:#4a5068;">💼 Backend Engineer Node.js · Fintech Ejemplo</p>
++ <table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;"><tr>
++ <td style="border-radius:10px;background:#16a34a;">
++ <a href="javascript:alert(1)/c/dashboard" style="display:inline-block;padding:12px 22px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;">Ver mi postulación</a>
++ </td></tr></table>
++ <p style="margin:0 0 4px;font-size:12px;color:#6b7190;">Si el botón no funciona, copia este enlace: <a href="javascript:alert(1)/c/dashboard" style="color:#6d5efc;">javascript:alert(1)/c/dashboard</a></p>
++ </td></tr>
++ <tr><td style="padding:18px 28px 24px;border-top:1px solid #eef0f6;font-size:12px;line-height:1.6;color:#6b7190;">
++ <strong style="color:#4a5068;">La IA orienta; las decisiones de contratación siempre son humanas.</strong><br>
++ Recibes este correo porque tienes una postulación en NexoTalent AI. Datos de demostración (sintéticos).<br>
++ © NexoTalent AI
++ </td></tr>
++ </table>
++ </td></tr>
++ </table>
++ </body>
++ </html>
+
+ ❯ test/unit/email-template.test.ts:78:18
+     76|   it.each(['javascript:alert(1)', 'data:text/html,x', 'no es una url']…
+     77|     const { html, text } = renderNotificationEmail(base({ appUrl }));
+     78|     expect(html).toContain('href="http://localhost:5173/c/dashboard"');
+       |                  ^
+     79|     expect(html).not.toMatch(/href="(javascript|data):/i);
+     80|     expect(text).toContain('Ver mi postulación: http://localhost:5173/…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  |unit| test/unit/email-template.test.ts > renderNotificationEmail · botón de acción > appUrl inseguro (data:text/html,x) → usa DEFAULT_APP_URL
+AssertionError: expected '<!DOCTYPE html>\n<html lang="es">\n<h…' to contain 'href="http://localhost:5173/c/dashboa…'
+
+- Expected
++ Received
+
+- href="http://localhost:5173/c/dashboard"
++ <!DOCTYPE html>
++ <html lang="es">
++ <head>
++ <meta charset="utf-8">
++ <meta name="viewport" content="width=device-width, initial-scale=1">
++ <meta name="color-scheme" content="light">
++ <title>¡Fuiste preseleccionado!</title>
++ </head>
++ <body style="margin:0;padding:0;background:#f4f5fb;font-family:Segoe UI,Helvetica,Arial,sans-serif;color:#1f2433;">
++ <div style="display:none;max-height:0;overflow:hidden;opacity:0;">Tu postulación a Backend Engineer Node.js avanzó a preselección.</div>
++ <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5fb;padding:32px 12px;">
++ <tr><td align="center">
++ <table role="presentation" width="100%" cellpadding="0" cellspacing="0" data-tone="celebrate" style="max-width:600px;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e4e6f0;">
++ <tr><td style="background:#161a26;padding:20px 28px;">
++ <span style="font-size:22px;font-weight:700;color:#ffffff;">Nexo<span style="color:#22d3ee;">Talent</span> AI</span>
++ <span style="display:block;font-size:12px;color:#a5adc6;margin-top:2px;">Reclutamiento con match explicable</span>
++ </td></tr>
++ <tr><td style="height:4px;background:#16a34a;font-size:0;line-height:0;">&nbsp;</td></tr>
++ <tr><td style="padding:28px 28px 8px;">
++ <span style="display:inline-block;background:#ecfdf5;color:#16a34a;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;">🎉 ¡Buenas noticias!</span>
++ <p style="margin:18px 0 6px;font-size:15px;">Hola Ana Ejemplo:</p>
++ <h1 style="margin:0 0 12px;font-size:24px;line-height:1.3;color:#16a34a;">¡Fuiste preseleccionado!</h1>
++ <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">Tu postulación a Backend Engineer Node.js avanzó a preselección.</p>
++ <p style="margin:0 0 20px;padding:12px 14px;background:#f8f9fc;border-left:3px solid #16a34a;font-size:14px;color:#4a5068;">💼 Backend Engineer Node.js · Fintech Ejemplo</p>
++ <table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;"><tr>
++ <td style="border-radius:10px;background:#16a34a;">
++ <a href="data:text/html,x/c/dashboard" style="display:inline-block;padding:12px 22px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;">Ver mi postulación</a>
++ </td></tr></table>
++ <p style="margin:0 0 4px;font-size:12px;color:#6b7190;">Si el botón no funciona, copia este enlace: <a href="data:text/html,x/c/dashboard" style="color:#6d5efc;">data:text/html,x/c/dashboard</a></p>
++ </td></tr>
++ <tr><td style="padding:18px 28px 24px;border-top:1px solid #eef0f6;font-size:12px;line-height:1.6;color:#6b7190;">
++ <strong style="color:#4a5068;">La IA orienta; las decisiones de contratación siempre son humanas.</strong><br>
++ Recibes este correo porque tienes una postulación en NexoTalent AI. Datos de demostración (sintéticos).<br>
++ © NexoTalent AI
++ </td></tr>
++ </table>
++ </td></tr>
++ </table>
++ </body>
++ </html>
+
+ ❯ test/unit/email-template.test.ts:78:18
+     76|   it.each(['javascript:alert(1)', 'data:text/html,x', 'no es una url']…
+     77|     const { html, text } = renderNotificationEmail(base({ appUrl }));
+     78|     expect(html).toContain('href="http://localhost:5173/c/dashboard"');
+       |                  ^
+     79|     expect(html).not.toMatch(/href="(javascript|data):/i);
+     80|     expect(text).toContain('Ver mi postulación: http://localhost:5173/…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  |unit| test/unit/email-template.test.ts > renderNotificationEmail · botón de acción > appUrl inseguro (no es una url) → usa DEFAULT_APP_URL
+AssertionError: expected '<!DOCTYPE html>\n<html lang="es">\n<h…' to contain 'href="http://localhost:5173/c/dashboa…'
+
+- Expected
++ Received
+
+- href="http://localhost:5173/c/dashboard"
++ <!DOCTYPE html>
++ <html lang="es">
++ <head>
++ <meta charset="utf-8">
++ <meta name="viewport" content="width=device-width, initial-scale=1">
++ <meta name="color-scheme" content="light">
++ <title>¡Fuiste preseleccionado!</title>
++ </head>
++ <body style="margin:0;padding:0;background:#f4f5fb;font-family:Segoe UI,Helvetica,Arial,sans-serif;color:#1f2433;">
++ <div style="display:none;max-height:0;overflow:hidden;opacity:0;">Tu postulación a Backend Engineer Node.js avanzó a preselección.</div>
++ <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5fb;padding:32px 12px;">
++ <tr><td align="center">
++ <table role="presentation" width="100%" cellpadding="0" cellspacing="0" data-tone="celebrate" style="max-width:600px;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e4e6f0;">
++ <tr><td style="background:#161a26;padding:20px 28px;">
++ <span style="font-size:22px;font-weight:700;color:#ffffff;">Nexo<span style="color:#22d3ee;">Talent</span> AI</span>
++ <span style="display:block;font-size:12px;color:#a5adc6;margin-top:2px;">Reclutamiento con match explicable</span>
++ </td></tr>
++ <tr><td style="height:4px;background:#16a34a;font-size:0;line-height:0;">&nbsp;</td></tr>
++ <tr><td style="padding:28px 28px 8px;">
++ <span style="display:inline-block;background:#ecfdf5;color:#16a34a;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;">🎉 ¡Buenas noticias!</span>
++ <p style="margin:18px 0 6px;font-size:15px;">Hola Ana Ejemplo:</p>
++ <h1 style="margin:0 0 12px;font-size:24px;line-height:1.3;color:#16a34a;">¡Fuiste preseleccionado!</h1>
++ <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">Tu postulación a Backend Engineer Node.js avanzó a preselección.</p>
++ <p style="margin:0 0 20px;padding:12px 14px;background:#f8f9fc;border-left:3px solid #16a34a;font-size:14px;color:#4a5068;">💼 Backend Engineer Node.js · Fintech Ejemplo</p>
++ <table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;"><tr>
++ <td style="border-radius:10px;background:#16a34a;">
++ <a href="no es una url/c/dashboard" style="display:inline-block;padding:12px 22px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;">Ver mi postulación</a>
++ </td></tr></table>
++ <p style="margin:0 0 4px;font-size:12px;color:#6b7190;">Si el botón no funciona, copia este enlace: <a href="no es una url/c/dashboard" style="color:#6d5efc;">no es una url/c/dashboard</a></p>
++ </td></tr>
++ <tr><td style="padding:18px 28px 24px;border-top:1px solid #eef0f6;font-size:12px;line-height:1.6;color:#6b7190;">
++ <strong style="color:#4a5068;">La IA orienta; las decisiones de contratación siempre son humanas.</strong><br>
++ Recibes este correo porque tienes una postulación en NexoTalent AI. Datos de demostración (sintéticos).<br>
++ © NexoTalent AI
++ </td></tr>
++ </table>
++ </td></tr>
++ </table>
++ </body>
++ </html>
+
+ ❯ test/unit/email-template.test.ts:78:18
+     76|   it.each(['javascript:alert(1)', 'data:text/html,x', 'no es una url']…
+     77|     const { html, text } = renderNotificationEmail(base({ appUrl }));
+     78|     expect(html).toContain('href="http://localhost:5173/c/dashboard"');
+       |                  ^
+     79|     expect(html).not.toMatch(/href="(javascript|data):/i);
+     80|     expect(text).toContain('Ver mi postulación: http://localhost:5173/…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  |unit| test/unit/email-template.test.ts > seguridad > el pie no menciona datos de demostración (sirve también fuera de la demo)
+AssertionError: expected '<!DOCTYPE html>\n<html lang="es">\n<h…' not to match /demostraci[oó]n|sint[eé]tico/i
+
+- Expected:
+/demostraci[oó]n|sint[eé]tico/i
+
++ Received:
+"<!DOCTYPE html>
+<html lang=\"es\">
+<head>
+<meta charset=\"utf-8\">
+<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
+<meta name=\"color-scheme\" content=\"light\">
+<title>¡Fuiste preseleccionado!</title>
+</head>
+<body style=\"margin:0;padding:0;background:#f4f5fb;font-family:Segoe UI,Helvetica,Arial,sans-serif;color:#1f2433;\">
+<div style=\"display:none;max-height:0;overflow:hidden;opacity:0;\">Tu postulación a Backend Engineer Node.js avanzó a preselección.</div>
+<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f4f5fb;padding:32px 12px;\">
+<tr><td align=\"center\">
+<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" data-tone=\"celebrate\" style=\"max-width:600px;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e4e6f0;\">
+<tr><td style=\"background:#161a26;padding:20px 28px;\">
+<span style=\"font-size:22px;font-weight:700;color:#ffffff;\">Nexo<span style=\"color:#22d3ee;\">Talent</span> AI</span>
+<span style=\"display:block;font-size:12px;color:#a5adc6;margin-top:2px;\">Reclutamiento con match explicable</span>
+</td></tr>
+<tr><td style=\"height:4px;background:#16a34a;font-size:0;line-height:0;\">&nbsp;</td></tr>
+<tr><td style=\"padding:28px 28px 8px;\">
+<span style=\"display:inline-block;background:#ecfdf5;color:#16a34a;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;\">🎉 ¡Buenas noticias!</span>
+<p style=\"margin:18px 0 6px;font-size:15px;\">Hola Ana Ejemplo:</p>
+<h1 style=\"margin:0 0 12px;font-size:24px;line-height:1.3;color:#16a34a;\">¡Fuiste preseleccionado!</h1>
+<p style=\"margin:0 0 16px;font-size:15px;line-height:1.6;\">Tu postulación a Backend Engineer Node.js avanzó a preselección.</p>
+<p style=\"margin:0 0 20px;padding:12px 14px;background:#f8f9fc;border-left:3px solid #16a34a;font-size:14px;color:#4a5068;\">💼 Backend Engineer Node.js · Fintech Ejemplo</p>
+<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:8px 0 24px;\"><tr>
+<td style=\"border-radius:10px;background:#16a34a;\">
+<a href=\"http://localhost:5173/c/dashboard\" style=\"display:inline-block;padding:12px 22px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;\">Ver mi postulación</a>
+</td></tr></table>
+<p style=\"margin:0 0 4px;font-size:12px;color:#6b7190;\">Si el botón no funciona, copia este enlace: <a href=\"http://localhost:5173/c/dashboard\" style=\"color:#6d5efc;\">http://localhost:5173/c/dashboard</a></p>
+</td></tr>
+<tr><td style=\"padding:18px 28px 24px;border-top:1px solid #eef0f6;font-size:12px;line-height:1.6;color:#6b7190;\">
+<strong style=\"color:#4a5068;\">La IA orienta; las decisiones de contratación siempre son humanas.</strong><br>
+Recibes este correo porque tienes una postulación en NexoTalent AI. Datos de demostración (sintéticos).<br>
+© NexoTalent AI
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>"
+
+ ❯ test/unit/email-template.test.ts:147:22
+    145|   it('el pie no menciona datos de demostración (sirve también fuera de…
+    146|     const { html, text } = renderNotificationEmail(base());
+    147|     expect(html).not.toMatch(/demostraci[oó]n|sint[eé]tico/i);
+       |                      ^
+    148|     expect(text).not.toMatch(/demostraci[oó]n|sint[eé]tico/i);
+    149|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  |http| test/http/email-templates.test.ts > vista previa de correos simulados > GET /v1/dev/emails/0/html devuelve el HTML con cabeceras seguras
+AssertionError: expected 'default-src \'none\'; style-src \'uns…' to be 'default-src \'none\'; style-src \'uns…' // Object.is equality
+
+Expected: "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; sandbox; base-uri 'none'; form-action 'none'"
+Received: "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"
+
+ ❯ test/http/email-templates.test.ts:84:50
+     82|     expect(String(r.headers['content-type'])).toMatch(/^text\/html/);
+     83|     expect(r.headers['x-content-type-options']).toBe('nosniff');
+     84|     expect(r.headers['content-security-policy']).toBe("default-src 'no…
+       |                                                  ^
+     85|     expect(r.body).toContain('¡Fuiste preseleccionado!');
+     86|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  3 failed | 1 passed (4)
+      Tests  6 failed | 32 passed (38)
+   Start at  19:29:35
+   Duration  701ms (transform 221ms, setup 0ms, import 493ms, tests 284ms, environment 0ms)
+

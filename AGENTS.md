@@ -12,6 +12,8 @@ Change `add-accounts-jobs-notifications`: registro y login con contraseña, perf
 Change `add-recruiter-chat`: chat candidato ↔ reclutador por vacante (`src/modules/chat`, esquema `chat`, migración 0005) con
 asistente **determinista** (sin LLM), escalamiento `#Reclutador`, adjuntos validados por magic bytes y widget con sonidos.
 El asistente nunca promete decisiones de contratación (regla 5); pasarlo a LLM requiere un change aprobado (regla 7).
+Change `add-email-templates`: los avisos por correo usan plantilla HTML + texto (`notifications/domain/email-template.ts`)
+con enlaces basados en `APP_URL`; vista previa en `GET /v1/dev/emails/{index}/html` (solo desarrollo).
 
 | Ruta | Qué es |
 |---|---|

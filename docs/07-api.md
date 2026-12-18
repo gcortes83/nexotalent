@@ -65,6 +65,11 @@ Cambios de esquema: `Job.urgent`, `Job.softSkills`, `Job.status` agrega `closed`
 | POST | `/v1/chat/conversations/{id}/attachments?fileName=` | Cuerpo binario PNG/JPG/WEBP/PDF/TXT ≤ 5 MB; el tipo se valida por *magic bytes* (`422` si no coincide) | participante |
 | GET | `/v1/chat/attachments/{id}` | Descarga con `X-Content-Type-Options: nosniff`, CSP `sandbox` y `Cache-Control: private, no-store`; `inline` para imágenes, `attachment` para documentos | participante |
 
+**Solo desarrollo** (`DEMO_AUTH=true` y `EMAIL_PROVIDER=log`; si no, `404`): `GET /v1/dev/emails` devuelve la bandeja
+simulada (`to`, `subject`, `text`, `html`, `sentAt`; máx. 100) y `GET /v1/dev/emails/{index}/html` el correo renderizado
+(`0` = el más reciente) con CSP sin scripts y `nosniff`. Los correos usan la plantilla de
+`notifications/domain/email-template.ts` (HTML + texto) y enlaces absolutos con `APP_URL` (change `add-email-templates`).
+
 «Participante» = el candidato dueño o un reclutador de la organización de la vacante; cualquier otra persona recibe `404`
 (no se revela que la conversación existe). Esquemas: `ChatConversation`, `ChatMessage`, `ChatAttachment`, `ChatContact`.
 Límites: 20 aperturas, 30 mensajes y 10 adjuntos por usuario y minuto (`429 rate-limited`); 20 adjuntos por conversación

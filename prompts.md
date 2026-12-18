@@ -556,6 +556,31 @@ y luego impleméntalo con TDD:
 >   probar la aplicación.
 </details>
 
+### C21 · Plantillas de correo HTML ✅ 🧪 📚 M11
+> Ejecutado el 17/12/2026. Surgió al revisar F10 de la guía de pruebas: los correos solo se veían como JSON y texto plano.
+> El agente explicó la causa (MVP con `EmailMessage { to, subject, text }` y bandeja `log` en JSON) y el product owner
+> aprobó el change.
+```text
+[Prompt 22-MVP]
+Crea el change openspec/changes/add-email-templates y aplícalo con TDD:
+1. Pruebas primero con el subagente test-writer (plantilla de dominio, notifyUser y vista previa HTTP); rojo en
+   docs/evidence/tdd-email-red.log.
+2. Plantilla pura en notifications/domain/email-template.ts: HTML con CSS en línea (marca, saludo, tono por tipo de aviso,
+   línea de vacante, botón con enlace absoluto basado en APP_URL, pie «La IA orienta; las decisiones de contratación
+   siempre son humanas») y versión de texto. Escapa todo dato dinámico; sin scripts, imágenes remotas ni rastreo.
+3. notifyUser usa la plantilla; EmailMessage.html; SMTP envía texto + HTML; GET /v1/dev/emails/{index}/html para ver
+   el correo renderizado en desarrollo (CSP sin scripts, nosniff). OpenAPI 0.3.1.
+4. Actualiza la guía de pruebas (F10 con capturas de los correos), docs/07, docs/16, docs/18, AGENTS.md y CHANGELOG.
+```
+**Entregables:** `openspec/changes/add-email-templates/**`, `email-template.ts`, pruebas `email-template` y
+`email-templates`, `docs/evidence/tdd-email-{red,green}.log`, capturas `30-correos.png` y `37-correo-vacante-cerrada.png`.
+
+<details><summary>Prompt original (17/12/2026)</summary>
+
+> Por que en la guia de pruebas md F10 en la parte de correos simulado solo se ve el json aun no esta definido un template
+> para los correos? → Si, genera los templates y actualiza el md de la guia de pruebas
+</details>
+
 ### Prompts operativos (no generan código)
 | Prompt (17/11/2026) | Resultado |
 |---|---|
@@ -1552,3 +1577,4 @@ Guíame paso a paso (yo ejecuto los comandos con mis credenciales; tú no ejecut
 | 12 | **P1.2** · Arquitectura del sistema 🧭 | `[Prompt 5]` | Diseño (1.ª entrega) | Modo plan + diagramas C4 en Mermaid + ADRs | `docs/02-arquitectura.md` |
 | 13 | **P1.16** · Revisión de toda la documentación | `[Prompt R]` | Diseño (1.ª entrega) | Consistencia cruzada entre documentos y contratos | Costuras cerradas después en C1 |
 | 14 | **C20** · Chat candidato ↔ reclutador | `[Prompt 21-MVP]` | Implementación | Preguntas al product owner antes de implementar, change de OpenSpec, TDD con `test-writer` y regla ética en el asistente | `apps/api/src/modules/chat/**`, `ChatWidget`, migración 0005, `docs/evidence/tdd-chat-*.log` |
+| 15 | **C21** · Plantillas de correo | `[Prompt 22-MVP]` | Implementación | Diagnóstico antes de proponer, change pequeño de OpenSpec y TDD con `test-writer` | `email-template.ts`, `GET /v1/dev/emails/{index}/html`, guía F10 |

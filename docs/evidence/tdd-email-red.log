@@ -1,0 +1,88 @@
+
+ RUN  v4.1.12 /Users/guillermocortes/development/training/LIDR/project/nexotalent/apps/api
+
+ ❯ |unit| test/unit/email-template.test.ts (0 test)
+ ❯ |http| test/http/email-templates.test.ts (5 tests | 4 failed) 237ms
+     × la preselección envía HTML y texto con el botón "Ver mi postulación" 164ms
+     × cerrar una vacante con postulaciones envía "Explorar vacantes" hacia /jobs 17ms
+     × usa deps.appUrl cuando está definido 23ms
+     × GET /v1/dev/emails/0/html devuelve el HTML con cabeceras seguras 18ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| test/unit/email-template.test.ts [ test/unit/email-template.test.ts ]
+Error: Cannot find module '../../src/modules/notifications/domain/email-template.js' imported from /Users/guillermocortes/development/training/LIDR/project/nexotalent/apps/api/test/unit/email-template.test.ts
+ ❯ test/unit/email-template.test.ts:5:1
+      3|  */
+      4| import { describe, expect, it } from 'vitest';
+      5| import {
+       | ^
+      6|   DEFAULT_APP_URL,
+      7|   escapeHtml,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |http| test/http/email-templates.test.ts > correo con plantilla HTML > la preselección envía HTML y texto con el botón "Ver mi postulación"
+AssertionError: expected undefined to be defined
+ ❯ test/http/email-templates.test.ts:36:23
+     34|     expect(mail.to).toBe('candidata@example.com');
+     35|     expect(mail.subject).toBe('NexoTalent · ¡Fuiste preseleccionado!');
+     36|     expect(mail.html).toBeDefined();
+       |                       ^
+     37|     expect(mail.html).toContain('Ver mi postulación');
+     38|     expect(mail.html).toContain('http://localhost:5173/c/dashboard');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  |http| test/http/email-templates.test.ts > correo con plantilla HTML > cerrar una vacante con postulaciones envía "Explorar vacantes" hacia /jobs
+AssertionError: the given combination of arguments (undefined and string) is invalid for this assertion. You can use an array, a map, an object, a set, a string, or a weakset instead of a string
+ ❯ test/http/email-templates.test.ts:47:23
+     45|     expect(closed.statusCode).toBe(200);
+     46|     const mail = (ctx.outbox as Outbox)()[0]!;
+     47|     expect(mail.html).toContain('Explorar vacantes');
+       |                       ^
+     48|     expect(mail.html).toContain('http://localhost:5173/jobs');
+     49|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  |http| test/http/email-templates.test.ts > correo con plantilla HTML > usa deps.appUrl cuando está definido
+AssertionError: the given combination of arguments (undefined and string) is invalid for this assertion. You can use an array, a map, an object, a set, a string, or a weakset instead of a string
+ ❯ test/http/email-templates.test.ts:69:25
+     67|       await shortlistAna(app, login);
+     68|       const mail = (email.outbox as Outbox)()[0]!;
+     69|       expect(mail.html).toContain('https://nexo.example.com/c/dashboar…
+       |                         ^
+     70|       expect(mail.text).toContain('Ver mi postulación: https://nexo.ex…
+     71|     } finally {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  |http| test/http/email-templates.test.ts > vista previa de correos simulados > GET /v1/dev/emails/0/html devuelve el HTML con cabeceras seguras
+AssertionError: expected 404 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 404
+
+ ❯ test/http/email-templates.test.ts:81:26
+     79|     await shortlistAna(ctx.app, ctx.login);
+     80|     const r = await ctx.app.inject({ url: '/v1/dev/emails/0/html' });
+     81|     expect(r.statusCode).toBe(200);
+       |                          ^
+     82|     expect(String(r.headers['content-type'])).toMatch(/^text\/html/);
+     83|     expect(r.headers['x-content-type-options']).toBe('nosniff');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  4 failed | 1 passed (5)
+   Start at  19:24:32
+   Duration  794ms (transform 168ms, setup 0ms, import 409ms, tests 237ms, environment 0ms)
+

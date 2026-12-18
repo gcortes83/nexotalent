@@ -2,6 +2,22 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado semántico.
 
+## [Unreleased] · 0.3.1 · Plantillas de correo (change `add-email-templates`)
+
+### Added
+- Plantilla HTML + texto para los avisos por correo (`notifications/domain/email-template.ts`, dominio puro): marca, saludo, tono por aviso (selección, rechazo/cambio, vacante cerrada), línea de vacante, botón **Ver mi postulación** / **Explorar vacantes** con enlaces absolutos (`APP_URL`) y pie «La IA orienta; las decisiones de contratación siempre son humanas».
+- `GET /v1/dev/emails/{index}/html`: vista previa del correo simulado renderizado (solo `DEMO_AUTH=true` y `EMAIL_PROVIDER=log`; CSP sin scripts y `nosniff`). OpenAPI **0.3.1** documenta las rutas `Dev`.
+- Variable `APP_URL` (por defecto `http://localhost:5173`; `http://localhost:8080` en Docker) y `Deps.appUrl` opcional.
+- Pruebas `email-template` (unit, 22), `email-senders` (unit, 3), `config` (`APP_URL`) y `email-templates` (HTTP, 7); evidencias `docs/evidence/tdd-email-{red,review-red,green}.log`.
+
+### Changed
+- El adaptador SMTP envía *multipart/alternative* (texto + HTML); `EmailMessage` gana `html?`.
+- Guía de pruebas F10 con los correos renderizados (capturas `30-correos.png` y `37-correo-vacante-cerrada.png`).
+
+### Security
+- Todo dato dinámico del correo se escapa; sin imágenes remotas, scripts, hojas externas ni píxeles de rastreo.
+- Revisión adversarial (`docs/reviews/2026-12-17-add-email-templates.md`): `APP_URL` solo acepta http(s) (y la plantilla cae en la URL por defecto ante otro esquema), CSP de la vista previa con `sandbox` y `frame-ancestors 'none'`, pruebas del `404` fuera de la demo y del envío multipart.
+
 ## [Unreleased] · 0.3.0 · Chat candidato ↔ reclutador (change `add-recruiter-chat`)
 
 ### Added
