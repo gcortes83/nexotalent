@@ -21,7 +21,7 @@ Plataforma de reclutamiento AI-native (polyrepo · Node.js · React · AWS). Est
 | 15 | [Roadmap](15-roadmap.md) | Fases, plan de 8 semanas, riesgos |
 | 16 | [Funcionalidades Operativas](16-funcionalidades-operativas.md) | Funcionalidades implementadas en código: API, web y pruebas que las cubren; qué se simula y qué no es operativo |
 | 17 | [Guía de pruebas](17-guia-de-pruebas.md) | Cómo probar la aplicación: flujos principales, credenciales, datos de prueba, payloads de la API y capturas de pantalla |
-| 18 | [Reporte de pruebas](18-reporte-de-pruebas.md) | Resultados de todas las suites (unitarias, HTTP, web, hooks, integración, funcionales y E2E: 506/506), cobertura y pendientes |
+| 18 | [Reporte de pruebas](18-reporte-de-pruebas.md) | Resultados de todas las suites (unitarias, HTTP, web, hooks, integración, funcionales y E2E: 511/511), cobertura y pendientes |
 
 El MVP se entrega como monolito modular ([ADR-0001](adr/0001-monolito-modular-mvp.md)); 02, 03 y 05 describen la arquitectura con la que se despliega (microservicios, eventos e IA) y cada uno abre con su nota de estado. Estado real del MVP web (monolito modular en `apps/`): ver §1.1–1.2 de [07](07-api.md), §6 de [08](08-frontend-ux.md), §8 de [10](10-estrategia-testing.md), los tickets del change `add-accounts-jobs-notifications` en [14](14-tickets-trabajo.md) y [`../CHANGELOG.md`](../CHANGELOG.md).
 

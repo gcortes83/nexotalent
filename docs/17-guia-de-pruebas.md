@@ -545,7 +545,7 @@ curl -s -D - -o /dev/null http://localhost:4000/v1/chat/attachments/$ATT_ID -H "
 |---|---|---|
 | `make test` | Unitarias y HTTP de la API (incluye `chat-domain` y `chat`), páginas y componentes de la web (incluye `ChatWidget` y `chat-sounds`), hooks | Ninguno |
 | `make test-functional` | Casos de uso UC-00…UC-16 contra la API y la web en vivo | App levantada |
-| `make test-e2e` | E2E-01…E2E-24 y la auditoría responsiva con Playwright | App levantada |
+| `make test-e2e` | E2E-01…E2E-29 (incluye el chat: E2E-25…E2E-29) y la auditoría responsiva con Playwright | App levantada |
 | `make test-int` | Adaptadores PostgreSQL con pgvector real (incluye el chat: orden estable, alertas y adjuntos `bytea`) | `make db-up` |
 
 ## Regenerar las capturas
