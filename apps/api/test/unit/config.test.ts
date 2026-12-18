@@ -24,6 +24,14 @@ describe('loadEnv', () => {
     expect(loadEnv({ JWT_SECRET: SECRET, STORAGE: 'postgres', DATABASE_URL: 'postgres://x' }).STORAGE).toBe('postgres');
   });
 
+  // Revisión adversarial H2: APP_URL solo acepta http(s).
+  it('APP_URL por defecto y solo http(s)', () => {
+    expect(loadEnv({ JWT_SECRET: SECRET }).APP_URL).toBe('http://localhost:5173');
+    expect(loadEnv({ JWT_SECRET: SECRET, APP_URL: 'https://nexo.example.com' }).APP_URL).toBe('https://nexo.example.com');
+    expect(() => loadEnv({ JWT_SECRET: SECRET, APP_URL: 'javascript:alert(1)' })).toThrow(/APP_URL/);
+    expect(() => loadEnv({ JWT_SECRET: SECRET, APP_URL: 'data:text/html,x' })).toThrow(/APP_URL/);
+  });
+
   it('rechaza un proveedor de IA no soportado', () => {
     expect(() => loadEnv({ JWT_SECRET: SECRET, AI_PROVIDER: 'bedrock' })).toThrow();
   });

@@ -355,5 +355,19 @@ export async function buildApp(deps: Deps, config: AppConfig): Promise<FastifyIn
     return { items: config.outbox() };
   });
 
+  // Vista previa del correo simulado ya renderizado (0 = el más reciente). La CSP bloquea scripts y recursos remotos.
+  app.get('/v1/dev/emails/:index/html', async (req, reply) => {
+    if (!config.demoAuth || !config.outbox) throw new NotFoundError('Ruta');
+    const raw = (req.params as { index: string }).index;
+    const mail = /^\d{1,2}$/.test(raw) ? config.outbox()[Number(raw)] : undefined;
+    if (!mail?.html) throw new NotFoundError('Correo');
+    return reply
+      .type('text/html; charset=utf-8')
+      .header('X-Content-Type-Options', 'nosniff')
+      .header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; sandbox; base-uri 'none'; form-action 'none'")
+      .header('Cache-Control', 'no-store')
+      .send(mail.html);
+  });
+
   return app;
 }

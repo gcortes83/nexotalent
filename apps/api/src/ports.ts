@@ -133,4 +133,6 @@ export interface Deps {
   extractor: SkillExtractor;
   embedder: Embedder;
   clock: Clock;
+  /** URL pública de la web (APP_URL) para los enlaces absolutos de los correos. */
+  appUrl?: string;
 }

@@ -1,6 +1,7 @@
 import type { Deps } from '../../../ports.js';
 import { NotFoundError } from '../../../shared/errors.js';
 import { newId } from '../../../shared/ids.js';
+import { DEFAULT_APP_URL, renderNotificationEmail } from '../domain/email-template.js';
 import type { Notification, NotificationKind } from '../domain/notification.js';
 
 export interface NotifyInput {
@@ -32,9 +33,17 @@ export async function notifyUser(deps: Deps, userId: string, input: NotifyInput)
   if (input.email) {
     const user = await deps.users.getById(userId);
     if (user) {
-      await deps.email
-        .send({ to: user.email, subject: `NexoTalent · ${input.title}`, text: `Hola ${user.fullName}:\n\n${input.body}\n\n— NexoTalent AI` })
-        .catch(() => undefined);
+      const mail = renderNotificationEmail({
+        recipientName: user.fullName,
+        kind: input.kind,
+        title: input.title,
+        body: input.body,
+        status: input.data?.status,
+        jobTitle: input.data?.jobTitle,
+        organizationName: input.data?.organizationName,
+        appUrl: deps.appUrl ?? DEFAULT_APP_URL,
+      });
+      await deps.email.send({ to: user.email, ...mail }).catch(() => undefined);
     }
   }
   return n;

@@ -11,19 +11,19 @@ Cómo probar a mano cada flujo: [17 · Guía de pruebas](17-guia-de-pruebas.md).
 
 | Nivel | Suite | Archivos | Pruebas | Pasan | Fallan | Duración | Comando |
 |---|---|---:|---:|---:|---:|---:|---|
-| Unitarias | API · dominio y casos de uso | 9 | 193 | 193 | 0 | 0.7 s | `npm run test:unit -w @nexo/api` |
-| HTTP | API · rutas Fastify (`app.inject`) | 4 | 65 | 65 | 0 | 1.2 s | `npm run test:http -w @nexo/api` |
+| Unitarias | API · dominio y casos de uso | 11 | 219 | 219 | 0 | 0.7 s | `npm run test:unit -w @nexo/api` |
+| HTTP | API · rutas Fastify (`app.inject`) | 5 | 72 | 72 | 0 | 1.2 s | `npm run test:http -w @nexo/api` |
 | Componentes y páginas | Web · Vitest + Testing Library | 13 | 95 | 95 | 0 | 3.2 s | `npm test -w @nexo/web` |
 | Hooks del harness | `.claude/hooks` · `node --test` | 3 | 31 | 31 | 0 | 0.1 s | `npm run test:hooks` |
 | Integración | PostgreSQL 16 + pgvector real | 1 | 7 | 7 | 0 | 1.4 s | `make test-int` |
 | Funcionales | API y web en vivo · `node --test` | 3 | 42 | 42 | 0 | 0.8 s | `make test-functional` |
 | End-to-end | Navegador · Playwright | 5 | 78 | 78 | 0 | 96 s | `make test-e2e` |
-| **Total** | | **38** | **511** | **511** | **0** | | |
+| **Total** | | **41** | **544** | **544** | **0** | | |
 
 Además: `npm run typecheck` (API y web) **sin errores**, y `npm run lint:api` (OpenAPI 0.3.0) **válido** con 10
 advertencias de estilo (descripciones de etiquetas y URL de servidor de ejemplo), las mismas que antes del chat.
 
-> `make test` corre unitarias, HTTP, web y hooks (384 pruebas). E2E actualizado el 17/12/2026 con `chat.spec.ts` (78/78). Las funcionales y E2E requieren la app levantada; la
+> `make test` corre unitarias, HTTP, web y hooks (417 pruebas). E2E actualizado el 17/12/2026 con `chat.spec.ts` (78/78). Las funcionales y E2E requieren la app levantada; la
 > integración requiere `make db-up`. Sin `TEST_DATABASE_URL`, la integración se marca como omitida, no como fallida.
 
 ## Cobertura
@@ -66,21 +66,23 @@ se mide sobre el total.
 
 ## Detalle por suite
 
-### 1. Unitarias · API (`apps/api/test/unit`) · 193/193
+### 1. Unitarias · API (`apps/api/test/unit`) · 219/219
 
 | Archivo | Pruebas | Qué cubre |
 |---|---:|---|
 | `chat-domain.test.ts` | 97 | Mención `#Reclutador`, vista previa, alertas, intenciones y respuestas del asistente (ES/EN, ética, *prompt injection*, longitud máxima), magic bytes de adjuntos, nombres de archivo seguros, efectos y orden de mensajes |
+| `email-template.test.ts` | 22 | Plantilla de correo: asunto, HTML y texto, botón por tipo de aviso con `APP_URL` (solo http/https), tonos, preheader, escape de datos y sin scripts ni imágenes remotas |
+| `email-senders.test.ts` | 3 | SMTP envía texto + HTML (*multipart/alternative*); la bandeja `log` guarda el HTML y solo registra el asunto |
 | `application-status.test.ts` | 27 | Máquina de estados de la postulación: transiciones válidas, terminales, solo humanos a `rejected`/`hired` |
 | `match-formula.test.ts` | 20 | Score híbrido, solo skills `confirmed`, atributos protegidos ignorados, radar y brechas |
 | `use-cases.test.ts` | 13 | Casos de uso con adaptadores en memoria (CV, skills, postular, estatus, retiro) |
 | `job-import-and-password.test.ts` | 12 | Importación CSV/JSON/PDF y hash de contraseñas (scrypt) |
 | `job-search.test.ts` | 8 | Búsqueda, filtros facetados, orden y paginación |
 | `extractor-and-embedding.test.ts` | 6 | Extractor por taxonomía y embeddings deterministas |
-| `config.test.ts` | 5 | Configuración validada con Zod |
+| `config.test.ts` | 6 | Configuración validada con Zod |
 | `stepper.test.ts` | 5 | Stepper de la postulación |
 
-### 2. HTTP · API (`apps/api/test/http`) · 65/65
+### 2. HTTP · API (`apps/api/test/http`) · 72/72
 
 | Archivo | Pruebas | Qué cubre |
 |---|---:|---|
@@ -88,6 +90,7 @@ se mide sobre el total.
 | `accounts-jobs-notifications.test.ts` | 18 | Registro, login, gestión e importación de vacantes, cierre y notificaciones |
 | `employer-flow.test.ts` | 12 | Dashboard del empleador, candidatos por match, `If-Match` (428/412/409), aislamiento entre organizaciones |
 | `candidate-flow.test.ts` | 11 | CV, confirmación de skills, match con ETag/304, postulación y dashboard |
+| `email-templates.test.ts` | 7 | Correos de preselección y vacante cerrada con HTML y botón, `deps.appUrl`, vista previa `/v1/dev/emails/{index}/html` (CSP exacta, `nosniff`), `404` fuera de rango y `404` sin demo o sin bandeja simulada |
 
 ### 3. Componentes y páginas · Web (`apps/web/src`) · 95/95
 

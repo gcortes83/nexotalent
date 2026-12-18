@@ -27,7 +27,8 @@ export function createSmtpEmailSender(smtpUrl: string, from: string): EmailSende
   const transport = nodemailer.createTransport(smtpUrl);
   return {
     send: async (m) => {
-      await transport.sendMail({ from, to: m.to, subject: m.subject, text: m.text });
+      // multipart/alternative: texto plano + HTML de la plantilla.
+      await transport.sendMail({ from, to: m.to, subject: m.subject, text: m.text, ...(m.html ? { html: m.html } : {}) });
     },
   };
 }

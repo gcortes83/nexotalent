@@ -17,7 +17,7 @@ payloads y capturas de pantalla de cada paso. Lo que ya funciona en código est�
 | F7 | Importar vacantes por CSV / JSON / PDF | Empleador | `/e/importar` | [Ver F7](#f7) |
 | F8 | Cerrar vacante (soft delete) y avisar a postulantes | Empleador + candidata | `/e/vacantes` | [Ver F8](#f8) |
 | F9 | Dashboards con stepper y postulaciones estancadas a 3/5 días | Ana · Rita (demo) | `/c/dashboard` · `/e/dashboard` | [Ver F9](#f9) |
-| F10 | Idioma ES/EN, diseño responsivo y correos simulados | Cualquiera | `/?lang=en` | [Ver F10](#f10) |
+| F10 | Idioma ES/EN, diseño responsivo y correos con plantilla | Cualquiera | `/?lang=en` | [Ver F10](#f10) |
 | F11 | Chat con el reclutador: asistente, `#Reclutador`, adjuntos, contacto y sonidos | Ana + Rubén (demo) | `/jobs/job_backend_node` | [Ver F11](#f11) |
 
 Orden recomendado para una demo completa: **F1 → F3 → F4 → F5 → F6 → F8 → F11**. Ese recorrido usa cuentas nuevas y no
@@ -39,7 +39,7 @@ depende de los datos sembrados.
 |---|---|
 | Web | http://localhost:5173 |
 | API | http://localhost:4000 (salud: http://localhost:4000/health) |
-| Correos simulados | http://localhost:4000/v1/dev/emails (`EMAIL_PROVIDER=log`) |
+| Correos simulados | Bandeja JSON: http://localhost:4000/v1/dev/emails · vista del correo: http://localhost:4000/v1/dev/emails/0/html (`EMAIL_PROVIDER=log`) |
 
 ---
 
@@ -450,17 +450,41 @@ curl -s http://localhost:4000/v1/bff/employer/dashboard  -H "authorization: Bear
 ```
 
 <a id="f10"></a>
-### F10 · Idioma, diseño responsivo y correos simulados
+### F10 · Idioma, diseño responsivo y correos con plantilla
 
 1. **Idioma:** abre http://localhost:5173/?lang=en o usa el selector **ES / EN** al pie de la página; la elección se recuerda.
 2. **Responsivo:** reduce la ventana a 390 px (o usa las herramientas de dispositivo del navegador): menú plegable,
    tablas en tarjetas y sin scroll horizontal.
-3. **Correos:** después de F6 y F8 abre http://localhost:4000/v1/dev/emails (o Mailpit en Docker): están los avisos de
-   «¡Fuiste preseleccionado!» y «Vacante cerrada».
+3. **Correos:** después de F6 y F8 se enviaron los avisos «¡Fuiste preseleccionado!» y «Vacante cerrada». Cada correo
+   sale con **plantilla HTML** (y su versión de texto plano) por el puerto `EmailSender`:
+   - **Sin Docker** (`EMAIL_PROVIDER=log`): http://localhost:4000/v1/dev/emails lista la bandeja en JSON (asunto, texto y
+     HTML) y http://localhost:4000/v1/dev/emails/0/html muestra el correo **ya renderizado** (`0` = el más reciente,
+     `1` = el anterior, etc.).
+   - **Con Docker** (`make docker-up`): ábrelos en Mailpit, http://localhost:8025, con las pestañas HTML y Text.
 
-| Landing en inglés | Vista móvil (390 px) | Correos simulados |
-|---|---|---|
-| ![Landing EN](img/pruebas/02-landing-en.png) | ![Móvil](img/pruebas/29-movil.png) | ![Correos](img/pruebas/30-correos.png) |
+**Resultado esperado del correo:**
+- Cabecera con la marca, saludo con el nombre, título del aviso y una línea con la vacante y la empresa.
+- Tono según el aviso: **verde** en preselección, oferta y contratación; **morado** en rechazo y otros cambios;
+  **gris** en vacante cerrada.
+- Botón **Ver mi postulación** (→ `/c/dashboard`) o **Explorar vacantes** (→ `/jobs` en vacante cerrada), con el
+  enlace también en texto por si el botón no funciona. Los enlaces usan `APP_URL` (por defecto http://localhost:5173;
+  en Docker, http://localhost:8080).
+- Pie: «La IA orienta; las decisiones de contratación siempre son humanas».
+- Sin imágenes remotas, scripts ni píxeles de rastreo; los datos dinámicos se escapan.
+
+| Landing en inglés | Vista móvil (390 px) |
+|---|---|
+| ![Landing EN](img/pruebas/02-landing-en.png) | ![Móvil](img/pruebas/29-movil.png) |
+
+| Correo de preselección | Correo de vacante cerrada |
+|---|---|
+| ![Correo de preselección](img/pruebas/30-correos.png) | ![Correo de vacante cerrada](img/pruebas/37-correo-vacante-cerrada.png) |
+
+```bash
+# Bandeja simulada (JSON) y vista previa del correo más reciente
+curl -s http://localhost:4000/v1/dev/emails | jq '.items[] | {to, subject}'
+curl -s http://localhost:4000/v1/dev/emails/0/html -o correo.html && open correo.html
+```
 
 <a id="f11"></a>
 ### F11 · Chat con el reclutador (asistente, #Reclutador, adjuntos y contacto)

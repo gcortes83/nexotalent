@@ -9,11 +9,12 @@ import { systemClock } from './shared/clock.js';
 const env = loadEnv();
 const logSender = createLogEmailSender((m) => console.log(m));
 const email = env.EMAIL_PROVIDER === 'smtp' ? createSmtpEmailSender(env.SMTP_URL, env.EMAIL_FROM) : logSender;
-const { deps, close } =
+const { deps: baseDeps, close } =
   env.STORAGE === 'postgres'
     ? createPostgresDeps(env.DATABASE_URL!, systemClock, email)
     : { deps: createMemoryDeps(buildSeed(systemClock.now()), systemClock, email), close: async () => {} };
 
+const deps = { ...baseDeps, appUrl: env.APP_URL };
 const app = await buildApp(deps, {
   jwtSecret: env.JWT_SECRET,
   demoAuth: env.DEMO_AUTH,

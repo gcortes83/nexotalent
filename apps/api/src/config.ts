@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFAULT_APP_URL } from './modules/notifications/domain/email-template.js';
 
 const schema = z.object({
   PORT: z.coerce.number().int().default(4000),
@@ -13,6 +14,12 @@ const schema = z.object({
   // log = correos simulados (GET /v1/dev/emails); smtp = Mailpit en local/Docker (http://localhost:8025)
   EMAIL_PROVIDER: z.enum(['log', 'smtp']).default('log'),
   SMTP_URL: z.string().default('smtp://localhost:1025'),
+  // URL pública de la web: los botones de los correos apuntan aquí
+  APP_URL: z
+    .string()
+    .url()
+    .refine((u) => /^https?:$/.test(new URL(u).protocol), 'APP_URL debe usar http o https')
+    .default(DEFAULT_APP_URL),
   EMAIL_FROM: z.string().default('NexoTalent AI <no-reply@nexotalent.example.com>'),
 });
 

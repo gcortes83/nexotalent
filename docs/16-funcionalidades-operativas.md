@@ -90,6 +90,7 @@ Cada fila indica dónde vive en la API, en la web y qué pruebas la cubren. Lo q
 | 7.1 | Notificación in-app al preseleccionar, ofertar, contratar, rechazar o cerrar la vacante | `GET /v1/notifications` | `NotificationWatcher` + `Toast` (polling) | http, UC-14, UC-15, E2E-14, E2E-15 |
 | 7.2 | Marcar como leída una o todas | `POST /v1/notifications/:id/read`, `POST /v1/notifications/read-all` | toast | http |
 | 7.3 | Email por el puerto `EmailSender` (`log` en desarrollo, `smtp` → Mailpit en Docker) | `GET /v1/dev/emails` (bandeja simulada) | — | http, UC-14 |
+| 7.4 | Correo con **plantilla HTML + texto**: marca, tono por aviso, botón con `APP_URL`, pie «la IA no decide»; escape de datos | `GET /v1/dev/emails/{index}/html` (vista previa) | — | unit (`email-template`), http (`email-templates`) |
 
 ## 8. Experiencia web
 
@@ -137,7 +138,7 @@ Cada fila indica dónde vive en la API, en la web y qué pruebas la cubren. Lo q
 | IA (Bedrock) | `AI_PROVIDER=mock`: extractor por taxonomía y embeddings por hashing |
 | Cognito | Login de demo o contraseña local (scrypt) |
 | Calendly | `interview_scheduled` se fija manualmente |
-| Email | `EMAIL_PROVIDER=log` (bandeja en `/v1/dev/emails`) o `smtp` con Mailpit |
+| Email | `EMAIL_PROVIDER=log` (bandeja en `/v1/dev/emails`, vista en `/v1/dev/emails/{index}/html`) o `smtp` con Mailpit; `APP_URL` para los enlaces |
 
 ## No operativo (pendiente o v2)
 
