@@ -12,7 +12,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Widget flotante abajo a la derecha (`ChatWidget`, según el mock de `docs/chat/`): contador de no leídos, burbuja de bienvenida descartable, lista de conversaciones, marca de agua «#Reclutador», 📎 adjuntar y 👤 compartir contacto; polling de 4 s.
 - Sonidos distintos con Web Audio API: **notificación** (alerta `#Reclutador`, dos tonos) y **mensaje nuevo** (un tono), con silencio recordado (`nexo.chatMuted`).
 - Botón «💬 Preguntar sobre esta vacante» en el detalle de la vacante.
-- Pruebas: `chat-domain` (unit), `chat` (HTTP), caso de chat en `postgres-adapters` (integración), `ChatWidget` y `chat-sounds` (web). Evidencias `docs/evidence/tdd-chat-red.log` y `tdd-chat-green.log`.
+- Pruebas: `chat-domain` (unit), `chat` (HTTP), caso de chat en `postgres-adapters` (integración), `ChatWidget` y `chat-sounds` (web). E2E-25…E2E-29 en `tests/e2e/chat.spec.ts` (widget, asistente, adjuntos, escalamiento con sonidos verificados y aislamiento). Evidencias `docs/evidence/tdd-chat-red.log` y `tdd-chat-green.log`.
 - Documentación: arquitectura (docs/02 §9), modelo de datos (docs/06), API (docs/07 §1.3), frontend (docs/08 §7), funcionalidades operativas (docs/16 §10), guía de pruebas (docs/17 F11 con 6 capturas nuevas) y prompt C20 en `prompts.md`.
 
 ### Security

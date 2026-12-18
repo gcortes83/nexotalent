@@ -138,7 +138,7 @@ curl -s localhost:4000/v1/jobs/job_backend_node/match -H "authorization: Bearer 
 | Unitarias (web) | `apps/web/src/**/*.test.tsx` | `make test-web` | Componentes (radar, stepper), cliente HTTP, páginas, guardas de rol y sesión |
 | Integración | `apps/api/test/integration` | `make test-int` | Adaptadores PostgreSQL + pgvector reales |
 | Funcionales en vivo | `tests/functional` | `make start` y en otra terminal `make test-functional` | Los casos de uso UC-00 a UC-16 (incluye registro, login con contraseña, perfil, gestión, cierre e importación de vacantes y notificaciones) contra la API real: auth, catálogo, match con ETag/304, CV → skills, postular, pipeline con `If-Match` (428/412/409), retiro, aislamiento entre organizaciones, estancadas 3/5; además, la SPA y el proxy `/v1` |
-| E2E | `tests/e2e` | `make start` y en otra terminal `make test-e2e` | Navegador real: landing, registros, login, radar y score, vacante creada y publicada, CV en archivo, postulación, toasts y marcas «Seleccionado» y «Vacante cerrada», importación CSV |
+| E2E | `tests/e2e` | `make start` y en otra terminal `make test-e2e` | Navegador real: landing, registros, login, radar y score, vacante creada y publicada, CV en archivo, postulación, toasts y marcas «Seleccionado» y «Vacante cerrada», importación CSV y el chat con el reclutador (asistente, `#Reclutador`, adjuntos, contacto y sonidos) |
 
 Contra Docker: `make docker-up && make docker-test` (o `make test-functional WEB_URL=http://localhost:8080`).
 Las funcionales y E2E se pueden repetir: cada corrida usa una vacante a la que Sofía aún no se ha postulado. Tras unas 8 corridas contra PostgreSQL, recarga los datos con `make db-seed` (o `make docker-seed`). En modo memoria basta reiniciar la API.

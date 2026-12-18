@@ -17,13 +17,13 @@ Cómo probar a mano cada flujo: [17 · Guía de pruebas](17-guia-de-pruebas.md).
 | Hooks del harness | `.claude/hooks` · `node --test` | 3 | 31 | 31 | 0 | 0.1 s | `npm run test:hooks` |
 | Integración | PostgreSQL 16 + pgvector real | 1 | 7 | 7 | 0 | 1.4 s | `make test-int` |
 | Funcionales | API y web en vivo · `node --test` | 3 | 42 | 42 | 0 | 0.8 s | `make test-functional` |
-| End-to-end | Navegador · Playwright | 4 | 73 | 73 | 0 | 70.2 s | `make test-e2e` |
-| **Total** | | **37** | **506** | **506** | **0** | | |
+| End-to-end | Navegador · Playwright | 5 | 78 | 78 | 0 | 96 s | `make test-e2e` |
+| **Total** | | **38** | **511** | **511** | **0** | | |
 
 Además: `npm run typecheck` (API y web) **sin errores**, y `npm run lint:api` (OpenAPI 0.3.0) **válido** con 10
 advertencias de estilo (descripciones de etiquetas y URL de servidor de ejemplo), las mismas que antes del chat.
 
-> `make test` corre unitarias, HTTP, web y hooks (384 pruebas). Las funcionales y E2E requieren la app levantada; la
+> `make test` corre unitarias, HTTP, web y hooks (384 pruebas). E2E actualizado el 17/12/2026 con `chat.spec.ts` (78/78). Las funcionales y E2E requieren la app levantada; la
 > integración requiere `make db-up`. Sin `TEST_DATABASE_URL`, la integración se marca como omitida, no como fallida.
 
 ## Cobertura
@@ -131,21 +131,22 @@ se mide sobre el total.
 | UC-10 · dashboards del empleador y estancadas (3/5 días) | UC-16 · importación de vacantes |
 | WEB-01 · entrega de la SPA | WEB-02 · proxy same-origin `/v1` → API |
 
-### 7. End-to-end · Playwright (`tests/e2e`) · 73/73
+### 7. End-to-end · Playwright (`tests/e2e`) · 78/78
 
 | Archivo | Pruebas | Casos |
 |---|---:|---|
 | `core-flow.spec.ts` | 6 | E2E-01 dashboard con stepper · E2E-02 detalle con score y radar · E2E-03 búsqueda · E2E-04 flujo completo candidata ↔ reclutador · E2E-05 estancadas y guardas de rol · E2E-06 filtros en la URL |
 | `accounts-jobs.spec.ts` | 7 | E2E-10 landing · E2E-11 login y demo · E2E-12 empleador crea y publica · E2E-13 candidata sube CV y se postula · E2E-14 toast «Seleccionado» · E2E-15 vacante cerrada · E2E-16 importación CSV |
 | `i18n-apply.spec.ts` | 9 | E2E-20 y E2E-21 idioma ES/EN · E2E-22 postular sin sesión con regreso a la vacante · E2E-23 selector de idioma fijo (3 anchos) · E2E-24 footer legal en 2 líneas (3 anchos) |
+| `chat.spec.ts` | 5 | E2E-25 widget solo con sesión y burbuja `#Reclutador` recordada · E2E-26 asistente con salario, requisitos y decisión humana; conversación reutilizada · E2E-27 imagen, `.bat` descargado como `.txt`, archivo disfrazado rechazado y datos de contacto · E2E-28 `#Reclutador` → sonido de **notificación** (660 + 990 Hz) para el reclutador, el asistente deja de responder, la respuesta suena como **mensaje** (520 Hz) para la candidata y la alerta se apaga al leer · E2E-29 otra organización no ve la conversación y el silencio se recuerda |
 | `responsive.spec.ts` | 51 | 17 páginas × 3 anchos (360, 768 y 1280 px) sin scroll horizontal |
 
 ## Hallazgos y pendientes
 
 - **Sin fallas** en ninguna suite.
-- **El chat no tiene pruebas funcionales ni E2E automatizadas.** Está cubierto por unitarias (97), HTTP (24),
-  integración (1) y componentes (13), y su recorrido en navegador lo ejecuta el script de capturas
-  `tests/e2e/capture-screenshots.mjs` (pasos 31–36). Falta pasarlo a `tests/e2e` y a `tests/functional` como E2E-25 y UC-17.
+- **Chat cubierto en todos los niveles salvo el funcional:** unitarias (97), HTTP (24), integración (1), componentes (13)
+  y E2E (5, `tests/e2e/chat.spec.ts`; los sonidos se verifican con un doble de `AudioContext`). Falta un caso UC-17 en
+  `tests/functional`.
 - **Teléfono de contacto sin probar:** el hook `pii-guard` bloquea cualquier teléfono en pruebas, incluido `555-000-0000`.
 - **Cobertura web (75 %)** sin umbral; los puntos bajos son `src/components` (fondo animado) y `src/i18n`.
 - **TDD:** evidencias rojo/verde en [`evidence/`](evidence/) (`tdd-*-red.log` / `tdd-*-green.log`); revisión adversarial

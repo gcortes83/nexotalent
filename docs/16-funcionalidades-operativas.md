@@ -118,14 +118,14 @@ Cada fila indica dónde vive en la API, en la web y qué pruebas la cubren. Lo q
 
 | # | Funcionalidad | API | Web | Pruebas |
 |---|---|---|---|---|
-| 10.1 | Una conversación por vacante y candidato (vacante publicada o con postulación); bienvenida del asistente | `POST /v1/chat/conversations` | «💬 Preguntar sobre esta vacante» en `/jobs/:jobId` | http (`chat`), web (`ChatWidget`), integración |
-| 10.2 | Asistente determinista ES/EN: salario (US$), modalidad, skills (obligatorias), posiciones, estatus de la postulación, proceso, entrevista, postular, saludo; no promete decisiones y no repite el texto del candidato | `POST …/{id}/messages` | conversación | unit (`chat-domain`), http |
-| 10.3 | Escalamiento `#Reclutador` / `#Recruiter`: aviso del sistema, alerta `needsRecruiter` para la organización y el asistente deja de responder | `POST …/{id}/messages` | marca de agua «#Reclutador», lista resaltada | unit, http, integración |
-| 10.4 | Mensajes de texto (≤ 2000), datos de contacto (nombre, correo, teléfono opcional) | `POST …/{id}/messages` | 👤 formulario prellenado | http, web |
-| 10.5 | Adjuntos PNG/JPG/WEBP/PDF/TXT ≤ 5 MB validados por magic bytes; descarga con `nosniff`, CSP `sandbox` y `no-store` | `POST …/{id}/attachments`, `GET /v1/chat/attachments/{id}` | 📎 selector; imágenes en línea | unit, http, integración |
-| 10.6 | Aislamiento: solo el candidato dueño y los reclutadores de la organización (404 al resto) | todas las rutas `/v1/chat/**` | — | http |
+| 10.1 | Una conversación por vacante y candidato (vacante publicada o con postulación); bienvenida del asistente | `POST /v1/chat/conversations` | «💬 Preguntar sobre esta vacante» en `/jobs/:jobId` | http (`chat`), web (`ChatWidget`), integración, E2E-26 |
+| 10.2 | Asistente determinista ES/EN: salario (US$), modalidad, skills (obligatorias), posiciones, estatus de la postulación, proceso, entrevista, postular, saludo; no promete decisiones y no repite el texto del candidato | `POST …/{id}/messages` | conversación | unit (`chat-domain`), http, E2E-26 |
+| 10.3 | Escalamiento `#Reclutador` / `#Recruiter`: aviso del sistema, alerta `needsRecruiter` para la organización y el asistente deja de responder | `POST …/{id}/messages` | marca de agua «#Reclutador», lista resaltada | unit, http, integración, E2E-28 |
+| 10.4 | Mensajes de texto (≤ 2000), datos de contacto (nombre, correo, teléfono opcional) | `POST …/{id}/messages` | 👤 formulario prellenado | http, web, E2E-27 |
+| 10.5 | Adjuntos PNG/JPG/WEBP/PDF/TXT ≤ 5 MB validados por magic bytes; descarga con `nosniff`, CSP `sandbox` y `no-store` | `POST …/{id}/attachments`, `GET /v1/chat/attachments/{id}` | 📎 selector; imágenes en línea | unit, http, integración, E2E-27 |
+| 10.6 | Aislamiento: solo el candidato dueño y los reclutadores de la organización (404 al resto) | todas las rutas `/v1/chat/**` | — | http, E2E-29 |
 | 10.7 | No leídos por lado y alertas; marca de leído al abrir la conversación | `GET /v1/chat/conversations`, `GET …/{id}/messages` | contador en el lanzador | http, web |
-| 10.8 | Widget flotante abajo a la derecha con burbuja de bienvenida, polling de 4 s y sonidos distintos (notificación `#Reclutador` y mensaje nuevo) con silencio recordado | — | `ChatWidget`, `chat-sounds` | web (`ChatWidget`, `chat-sounds`) |
+| 10.8 | Widget flotante abajo a la derecha con burbuja de bienvenida, polling de 4 s y sonidos distintos (notificación `#Reclutador` y mensaje nuevo) con silencio recordado | — | `ChatWidget`, `chat-sounds` | web (`ChatWidget`, `chat-sounds`), E2E-25, E2E-28, E2E-29 |
 
 ---
 
