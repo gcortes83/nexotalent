@@ -8,7 +8,7 @@ export interface OutboxEmail extends EmailMessage {
 
 /**
  * EMAIL_PROVIDER=log (desarrollo y tests): no envía nada; guarda los últimos correos en memoria
- * (visibles en GET /v1/dev/emails con DEMO_AUTH=true) y escribe una línea de log sin el cuerpo.
+ * (visibles en GET /v1/dev/emails con DEV_EMAILS=true) y escribe una línea de log sin el cuerpo.
  */
 export function createLogEmailSender(log: (msg: string) => void = () => {}): EmailSender & { outbox: () => OutboxEmail[] } {
   const sent: OutboxEmail[] = [];

@@ -2,6 +2,29 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado semántico.
 
+## [Unreleased] · 0.4.0 · Correcciones del feedback final (change `address-final-feedback`)
+
+### Security
+- **`DEMO_AUTH` pasa a `false` por defecto.** La bandeja `/v1/dev/emails` depende de `DEV_EMAILS` (también `false`), no de `DEMO_AUTH`. Si ya tenías el entorno configurado, ejecuta `make env`: añade las variables nuevas sin tocar las demás.
+- Límite por IP, ruta y minuto en login, login de demo y registro (`AUTH_RATE_LIMIT_MAX`, 10): `429 rate-limited` con `Retry-After`. `TRUST_PROXY` lista los proxies de confianza; sin ella se ignora `X-Forwarded-For`.
+- Cabeceras de seguridad en la API (`@fastify/helmet`). En nginx, la SPA no recibía las suyas porque `add_header` no se hereda; ahora incluye además CSP y `X-Frame-Options`.
+- El seed se rechaza con `NODE_ENV=production` salvo `ALLOW_DEMO_SEED=true`.
+
+### Added
+- `GET /docs` (Swagger UI) y prueba que compara el contrato con las rutas reales. OpenAPI **0.4.0**.
+- Demo de un contenedor: `WEB_DIST`, `Dockerfile.demo`, `render.yaml`, `make demo-up`.
+- Auditoría de accesibilidad con axe (E2E-30), `make check-clone`, `.nvmrc` y `scripts/merge-env.mjs`.
+- Docs 00, 19 y 20; recuperados 01, 09, 11 y 12.
+
+### Changed
+- CI en todas las ramas, con validación del contrato e imagen de demo.
+- README corto; prompts móviles en `docs/future/`; `prompts.md` enlaza cada prompt con su commit.
+- Las rutas inexistentes de la API responden Problem Details.
+- `DEFAULT_APP_URL` se mueve a `shared/app-url.ts`.
+
+### Fixed
+- Accesibilidad: el radar oculto a lectores de pantalla recibía el foco del teclado; insignia «Urgente» compacta sin rol; ejemplo de importación sin acceso por teclado; nombres del selector de idioma; el botón del chat no anunciaba los mensajes sin leer.
+
 ## [Unreleased] · 0.3.1 · Plantillas de correo (change `add-email-templates`)
 
 ### Added

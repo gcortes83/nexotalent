@@ -39,7 +39,8 @@ depende de los datos sembrados.
 |---|---|
 | Web | http://localhost:5173 |
 | API | http://localhost:4000 (salud: http://localhost:4000/health) |
-| Correos simulados | Bandeja JSON: http://localhost:4000/v1/dev/emails · vista del correo: http://localhost:4000/v1/dev/emails/0/html (`EMAIL_PROVIDER=log`) |
+| Correos simulados | Bandeja JSON: http://localhost:4000/v1/dev/emails · vista del correo: http://localhost:4000/v1/dev/emails/0/html (`EMAIL_PROVIDER=log` y `DEV_EMAILS=true`) |
+| Contrato de la API | http://localhost:4000/docs |
 
 ---
 
@@ -457,7 +458,7 @@ curl -s http://localhost:4000/v1/bff/employer/dashboard  -H "authorization: Bear
    tablas en tarjetas y sin scroll horizontal.
 3. **Correos:** después de F6 y F8 se enviaron los avisos «¡Fuiste preseleccionado!» y «Vacante cerrada». Cada correo
    sale con **plantilla HTML** (y su versión de texto plano) por el puerto `EmailSender`:
-   - **Sin Docker** (`EMAIL_PROVIDER=log`): http://localhost:4000/v1/dev/emails lista la bandeja en JSON (asunto, texto y
+   - **Sin Docker** (`EMAIL_PROVIDER=log` y `DEV_EMAILS=true`): http://localhost:4000/v1/dev/emails lista la bandeja en JSON (asunto, texto y
      HTML) y http://localhost:4000/v1/dev/emails/0/html muestra el correo **ya renderizado** (`0` = el más reciente,
      `1` = el anterior, etc.).
    - **Con Docker** (`make docker-up`): ábrelos en Mailpit, http://localhost:8025, con las pestañas HTML y Text.

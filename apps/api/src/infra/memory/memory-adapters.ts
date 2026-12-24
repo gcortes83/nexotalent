@@ -7,10 +7,13 @@ import type { Notification } from '../../modules/notifications/domain/notificati
 import { isUnreadFor, type ChatMessage, type Conversation } from '../../modules/chat/domain/chat.js';
 import type { CachedMatch, ChatAttachmentFile, Deps, EmailSender } from '../../ports.js';
 import type { Clock } from '../../shared/clock.js';
-import { ConflictError, PreconditionFailedError } from '../../shared/errors.js';
+import { ConflictError, DomainError, PreconditionFailedError } from '../../shared/errors.js';
 import type { SeedData } from '../../seed/seed-data.js';
 import { aiAdapters } from '../ai/mock-ai.js';
 import { createLogEmailSender } from '../email/email-senders.js';
+
+/** Tope global de adjuntos en RAM: la demo pública corre sin base de datos en una instancia pequeña. */
+export const MAX_MEMORY_ATTACHMENT_BYTES = 100 * 1024 * 1024;
 
 const clone = <T>(v: T): T => structuredClone(v);
 
@@ -83,6 +86,12 @@ export function createMemoryDeps(seed: SeedData, clock: Clock, email: EmailSende
       appendMessage: async (m, fx, file) => {
         const c = conversations.get(m.conversationId);
         if (!c) return;
+        if (file) {
+          const used = [...attachments.values()].reduce((sum, a) => sum + a.data.length, 0);
+          if (used + file.data.length > MAX_MEMORY_ATTACHMENT_BYTES) {
+            throw new DomainError(507, 'storage-full', 'No queda espacio para más adjuntos en este entorno de demostración');
+          }
+        }
         if (file) attachments.set(file.id, clone(file));
         messages.push(clone(m));
         c.lastMessageAt = m.createdAt;

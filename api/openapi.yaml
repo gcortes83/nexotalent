@@ -1,12 +1,16 @@
 openapi: 3.1.0
 info:
   title: NexoTalent AI · API del núcleo MVP
-  version: 0.3.1
+  version: 0.4.0
   description: |
     Contrato del núcleo MVP (change `add-core-mvp`). Errores en RFC 9457 (`application/problem+json`).
     Autenticación Bearer JWT: `POST /v1/auth/login` (correo + contraseña) o `POST /v1/auth/demo-login` (solo DEMO_AUTH).
     Change `add-accounts-jobs-notifications`: registro, gestión e importación de vacantes y notificaciones. Cognito en v2.
     Change `add-recruiter-chat`: chat candidato ↔ reclutador por vacante con asistente determinista y escalamiento `#Reclutador`.
+    Change `address-final-feedback`: login y registro limitados por IP (`429 rate-limited` con `Retry-After`).
+
+    `kind` es el tipo de cuenta que se elige al entrar (`candidate` | `employer`); `user.role` es el permiso que devuelve la
+    API (`candidate`, `recruiter`, `employer_admin`…). Un `kind: employer` puede tener rol `recruiter` o `employer_admin`.
   license:
     name: Propietaria
     identifier: LicenseRef-Proprietary
@@ -25,7 +29,7 @@ tags:
   - name: Chat
     description: 'Chat candidato ↔ reclutador por vacante: asistente determinista, escalamiento #Reclutador y adjuntos'
   - name: Dev
-    description: 'Solo desarrollo (DEMO_AUTH=true y EMAIL_PROVIDER=log): correos simulados. En cualquier otro modo responden 404.'
+    description: 'Solo desarrollo (DEV_EMAILS=true y EMAIL_PROVIDER=log): correos simulados. En cualquier otro modo responden 404.'
 paths:
   /health:
     get:
@@ -54,6 +58,7 @@ paths:
               required: [email]
               properties: { email: { type: string, format: email, examples: [candidata@example.com] } }
       responses:
+        '429': { $ref: '#/components/responses/RateLimited' }
         '200':
           description: Token emitido
           content:
@@ -382,6 +387,7 @@ paths:
                 country: { type: [string, 'null'], minLength: 2, maxLength: 2 }
                 acceptPrivacy: { type: boolean, const: true }
       responses:
+        '429': { $ref: '#/components/responses/RateLimited' }
         '201': { description: Cuenta creada, content: { application/json: { schema: { $ref: '#/components/schemas/AuthResponse' } } } }
         '409': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
@@ -405,6 +411,7 @@ paths:
                 password: { type: string, minLength: 8 }
                 acceptPrivacy: { type: boolean, const: true }
       responses:
+        '429': { $ref: '#/components/responses/RateLimited' }
         '201': { description: Cuenta creada, content: { application/json: { schema: { $ref: '#/components/schemas/AuthResponse' } } } }
         '409': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
@@ -424,8 +431,10 @@ paths:
               properties:
                 email: { type: string, format: email }
                 password: { type: string }
-                kind: { type: string, enum: [candidate, employer] }
+                kind: { type: string, enum: [candidate, employer], description: Tipo de cuenta (no es user.role) }
+            example: { email: candidata@example.com, password: Demo1234, kind: candidate }
       responses:
+        '429': { $ref: '#/components/responses/RateLimited' }
         '200': { description: Sesión, content: { application/json: { schema: { $ref: '#/components/schemas/AuthResponse' } } } }
         '401': { $ref: '#/components/responses/Problem' }
   /v1/employer/jobs:
@@ -658,6 +667,7 @@ paths:
           content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/ChatMessage' } } } } } }
         '404': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
+        '507': { $ref: '#/components/responses/Problem' }
   /v1/chat/attachments/{id}:
     parameters: [{ $ref: '#/components/parameters/ChatId' }]
     get:
@@ -732,6 +742,13 @@ components:
       schema: { type: string, maxLength: 64 }
     ApplicationId: { in: path, name: id, required: true, schema: { type: string, maxLength: 64 } }
   responses:
+    RateLimited:
+      description: Demasiados intentos desde la misma IP (`rate-limited`)
+      headers:
+        Retry-After: { description: Segundos que hay que esperar, schema: { type: integer } }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     Problem:
       description: Error RFC 9457
       content:

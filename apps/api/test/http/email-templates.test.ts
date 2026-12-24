@@ -91,23 +91,26 @@ describe('vista previa de correos simulados', () => {
     expect((await ctx.app.inject({ url: '/v1/dev/emails/abc/html' })).statusCode).toBe(404);
   });
 
-  // Revisión adversarial H1: la guarda de la ruta dev debe responder 404 fuera de la demo o sin bandeja simulada.
+  // Revisión adversarial H1: la guarda de la ruta dev responde 404 sin DEV_EMAILS o sin bandeja simulada.
+  // Change address-final-feedback: la bandeja ya no depende de DEMO_AUTH.
   it.each([
-    ['DEMO_AUTH=false', { demoAuth: false, withOutbox: true }],
-    ['EMAIL_PROVIDER=smtp (sin bandeja)', { demoAuth: true, withOutbox: false }],
-  ])('%s → 404 en la bandeja y en la vista previa', async (_label, { demoAuth, withOutbox }) => {
+    ['DEV_EMAILS=false con DEMO_AUTH=true', { devEmails: false, demoAuth: true, withOutbox: true, status: 404 }],
+    ['EMAIL_PROVIDER=smtp (sin bandeja)', { devEmails: true, demoAuth: true, withOutbox: false, status: 404 }],
+    ['DEV_EMAILS=true con DEMO_AUTH=false', { devEmails: true, demoAuth: false, withOutbox: true, status: 200 }],
+  ])('%s → mismo estado en la bandeja y en la vista previa', async (_label, { devEmails, demoAuth, withOutbox, status }) => {
     const clock = fixedClock(NOW);
     const email = createLogEmailSender();
     const app = await buildApp(createMemoryDeps(buildSeed(clock.now()), clock, email), {
       jwtSecret: 'test-secret-test-secret-test-secret-123',
       demoAuth,
+      devEmails,
       corsOrigins: ['http://localhost:5173'],
       outbox: withOutbox ? email.outbox : undefined,
     });
     try {
       await email.send({ to: 'candidata@example.com', subject: 'NexoTalent · Prueba', text: 'x', html: '<p>x</p>' });
-      expect((await app.inject({ url: '/v1/dev/emails' })).statusCode).toBe(404);
-      expect((await app.inject({ url: '/v1/dev/emails/0/html' })).statusCode).toBe(404);
+      expect((await app.inject({ url: '/v1/dev/emails' })).statusCode).toBe(status);
+      expect((await app.inject({ url: '/v1/dev/emails/0/html' })).statusCode).toBe(status);
     } finally {
       await app.close();
     }

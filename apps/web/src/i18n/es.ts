@@ -19,6 +19,7 @@ export const es = {
     remove: 'Quitar',
     close: 'Cerrar',
     perMonth: '/mes',
+    demoNotice: 'Demo pública: las cuentas son compartidas y los datos se borran. No introduzcas datos personales reales.',
     networkError: 'Error de red. Intenta de nuevo.',
     days: (n: number) => plural(n, 'día', 'días'),
   },

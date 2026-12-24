@@ -1,7 +1,7 @@
 /**
  * CLI de base de datos, compilado a dist/cli/db.js para usarlo también dentro de la imagen Docker.
  *   node dist/cli/db.js migrate        → aplica migraciones pendientes
- *   node dist/cli/db.js seed           → recarga los datos sintéticos (borra y recrea)
+ *   node dist/cli/db.js seed           → recarga los datos sintéticos (borra y recrea; en producción exige ALLOW_DEMO_SEED=true)
  *   node dist/cli/db.js migrate seed   → ambos
  * En desarrollo: npm run db:migrate / npm run db:seed (vía tsx).
  */
@@ -19,6 +19,9 @@ export async function runDbCommands(commands: string[], url: string | undefined)
     if (cmd === 'migrate') {
       await migrate(url, MIGRATIONS_DIR);
     } else if (cmd === 'seed') {
+      if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_SEED !== 'true') {
+        throw new Error('Seed bloqueado: BORRA los datos y NODE_ENV=production. Si es una base de demo, define ALLOW_DEMO_SEED=true');
+      }
       if (/prod/i.test(url)) throw new Error('Seed bloqueado: la URL parece de producción');
       await seedDatabase(url, buildSeed(new Date()));
       console.log('✔ Datos sintéticos cargados (cuentas: candidata@example.com, reclutador@example.com…)');

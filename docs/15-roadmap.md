@@ -7,7 +7,7 @@
 | **0 · Fundaciones** | Workspace polyrepo, harness, OpenSpec, contratos base, infra dev, CI | Repos creados, `docker compose up` funcional |
 | **1 · MVP web** (proyecto final) | Identity, jobs (crear/cerrar/pago), ingesta API+CSV+PDF, CV import + skills, matching + radar, postulación + stepper, dashboards candidato/empleador, admin básico, notificaciones in-app + email, recordatorios 3/5 días, Calendly | Demo en `staging` AWS |
 | **1.5 · Omnicanal** | WhatsApp, push web, Slack, Teams, Google Calendar, auto-apply, constructor de CV, copiloto RAG, MCP server | Release `v1.1` |
-| **2 · Móvil** · ⏸️ **PENDIENTE** | Apps nativas Android e iOS (ver `android-prompts.md`, `ios-prompts.md`), push FCM/APNs. Implementación y pruebas no iniciadas (change `add-mobile-support`). | Builds en TestFlight / Play Internal |
+| **2 · Móvil** · ⏸️ **PENDIENTE** | Apps nativas Android e iOS (ver `docs/future/android-prompts.md`, `docs/future/ios-prompts.md`), push FCM/APNs. Implementación y pruebas no iniciadas (change `add-mobile-support`). | Builds en TestFlight / Play Internal |
 | **3 · Enterprise** | Conectores SAP, Workday, Salesforce, HubSpot, ATS; MCP de proveedores; SSO; analítica DEI; career pages | Release `v2.0` |
 
 > **Actualización 17/11/2026 (feedback de la 1.ª entrega):** la fase 1 se reduce al **núcleo MVP web** (change `add-core-mvp`,

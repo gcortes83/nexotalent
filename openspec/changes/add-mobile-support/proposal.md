@@ -1,7 +1,7 @@
 # Change: add-mobile-support · ESTADO: PENDIENTE
 
-> ⏸️ **Pendiente.** La implementación y las pruebas de las apps nativas **iOS** (`ios-prompts.md`) y **Android**
-> (`android-prompts.md`) quedan fuera del núcleo MVP web y se retomarán en la fase 2, después de la entrega final.
+> ⏸️ **Pendiente.** La implementación y las pruebas de las apps nativas **iOS** (`docs/future/ios-prompts.md`) y **Android**
+> (`docs/future/android-prompts.md`) quedan fuera del núcleo MVP web y se retomarán en la fase 2, después de la entrega final.
 
 ## Why
 Las apps nativas requieren auth móvil, push (FCM/APNs), deep links y un BFF móvil, que no existen en el núcleo.

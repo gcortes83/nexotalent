@@ -109,11 +109,16 @@ Cada fila indica dónde vive en la API, en la web y qué pruebas la cubren. Lo q
 |---|---|---|---|
 | 9.1 | Salud y trazabilidad (correlation id, logs con redacción de PII) | `GET /health`, `infra/http` | UC-00 |
 | 9.2 | Errores RFC 9457 | `infra/http/problem.ts` | http |
-| 9.3 | Configuración validada con Zod (`STORAGE`, `DEMO_AUTH`, `AI_PROVIDER`, `EMAIL_PROVIDER`) | `src/config.ts` | unit (`config`) |
+| 9.3 | Configuración validada con Zod ; login de demo y bandeja de correos desactivados por defecto (`DEMO_AUTH`, `DEV_EMAILS`) | `src/config.ts` | unit (`config`) |
 | 9.4 | Doble persistencia: memoria (`STORAGE=memory`) y PostgreSQL 16 + pgvector (HNSW, GIN, índice parcial de estancadas) | `infra/memory`, `infra/db` | `test/integration/postgres-adapters` (`make test-int`) |
 | 9.5 | Migraciones expand-only 0001–0005 y CLI `migrate` / `seed` | `apps/api/migrations`, `src/cli/db.ts` | `make db-migrate`, `make db-seed` |
 | 9.6 | Seed sintético: 100 vacantes publicadas (18 urgentes), organizaciones, reclutadores y candidatos `@example.com` | `src/seed` | UC-02 |
-| 9.7 | Docker (stack completo, nginx sin privilegios), `Makefile` y CI en GitHub Actions | `docker-compose.yml`, `Makefile`, `.github/workflows/ci.yml` | `make docker-test` |
+| 9.7 | Docker (stack completo, nginx sin privilegios), `Makefile` y CI en GitHub Actions en todas las ramas | `docker-compose.yml`, `Makefile`, `.github/workflows/ci.yml` | `make docker-test` |
+| 9.8 | Límite de intentos en login y registro por IP (`AUTH_RATE_LIMIT_MAX`, `TRUST_PROXY`), `429` con `Retry-After` | `infra/http/app.ts` | http (`platform-hardening`) |
+| 9.9 | Cabeceras de seguridad en la API (`helmet`) y en la SPA (CSP, `nosniff`, `X-Frame-Options`) | `infra/http/app.ts`, `apps/web/security-headers.conf` | http (`platform-hardening`) |
+| 9.10 | Contrato navegable en `/docs`, comparado con las rutas reales | `api/openapi.yaml` | http (`platform-hardening`) |
+| 9.11 | Demo en un contenedor: la API sirve la SPA (`WEB_DIST`) | `Dockerfile.demo`, `render.yaml` | http, job `demo-image` |
+| 9.12 | Auditoría de accesibilidad WCAG A/AA con axe | `tests/e2e/a11y.spec.ts` | E2E-30 |
 
 ## 10. Chat candidato ↔ reclutador (`modules/chat`, change `add-recruiter-chat`)
 
@@ -138,10 +143,10 @@ Cada fila indica dónde vive en la API, en la web y qué pruebas la cubren. Lo q
 | IA (Bedrock) | `AI_PROVIDER=mock`: extractor por taxonomía y embeddings por hashing |
 | Cognito | Login de demo o contraseña local (scrypt) |
 | Calendly | `interview_scheduled` se fija manualmente |
-| Email | `EMAIL_PROVIDER=log` (bandeja en `/v1/dev/emails`, vista en `/v1/dev/emails/{index}/html`) o `smtp` con Mailpit; `APP_URL` para los enlaces |
+| Email | `EMAIL_PROVIDER=log` con `DEV_EMAILS=true` (bandeja en `/v1/dev/emails`, vista en `/v1/dev/emails/{index}/html`) o `smtp` con Mailpit; `APP_URL` para los enlaces |
 
 ## No operativo (pendiente o v2)
 
 Auto-apply, copiloto RAG (`rag_chunks`) y asistente del chat con LLM (el MVP usa uno determinista), chat por WebSocket, servidor MCP, conectores SAP/CRM/ATS, ingesta por API pull programada,
 WhatsApp/Slack/Teams/push, Stripe y Calendly reales, panel de administración, despliegue en AWS y apps móviles iOS/Android
-(⏸️ pendientes; ver [`../ios-prompts.md`](../ios-prompts.md) y [`../android-prompts.md`](../android-prompts.md)).
+(⏸️ pendientes; ver [`future/ios-prompts.md`](future/ios-prompts.md) y [`future/android-prompts.md`](future/android-prompts.md)).

@@ -87,7 +87,7 @@ export function ImportJobsPage() {
             <button type="button" className="btn small" onClick={() => download('plantilla-vacantes.csv', CSV_TEMPLATE, 'text/csv')}>{t.importJobs.downloadCsv}</button>
             <button type="button" className="btn small" onClick={() => download('ejemplo-vacantes.json', JSON_EXAMPLE, 'application/json')}>{t.importJobs.downloadJson}</button>
           </div>
-          <pre className="code small">{format === 'json' ? JSON_EXAMPLE : format === 'csv' ? CSV_TEMPLATE : 'Vacante: Desarrollador Java (URGENTE)\nNivel: Senior\nModalidad: Presencial\nSalario: 2500 - 3200 USD\nPosiciones: 2\nBuscamos experiencia con Java, Spring Boot y SQL.\n\nVacante: Analista BI\n…'}</pre>
+          <pre className="code small" tabIndex={0} role="region" aria-label={t.importJobs.templates}>{format === 'json' ? JSON_EXAMPLE : format === 'csv' ? CSV_TEMPLATE : 'Vacante: Desarrollador Java (URGENTE)\nNivel: Senior\nModalidad: Presencial\nSalario: 2500 - 3200 USD\nPosiciones: 2\nBuscamos experiencia con Java, Spring Boot y SQL.\n\nVacante: Analista BI\n…'}</pre>
         </aside>
       </div>
 

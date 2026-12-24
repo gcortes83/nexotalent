@@ -38,7 +38,7 @@ Convenciones: REST JSON, versionado en ruta (`/v1`), auth `Bearer` JWT de Cognit
 | Método | Ruta | Uso | Rol |
 |---|---|---|---|
 | POST | `/v1/auth/register/candidate` · `/v1/auth/register/employer` | Registro (el empleador crea su organización) → `201` con JWT; `409 email-taken`; `422` | público |
-| POST | `/v1/auth/login` | Correo + contraseña + `kind` (`candidate`/`employer`); `401` uniforme | público |
+| POST | `/v1/auth/login` | Correo + contraseña + `kind` (`candidate`/`employer`, tipo de cuenta; **no** es `user.role`); `401` uniforme | público |
 | POST | `/v1/auth/demo-login` | Cuentas de demo (solo `DEMO_AUTH=true`; web `/login?demo=1`) | público |
 | GET | `/v1/jobs` | Catálogo con `q`, `modality`, `seniority`, `country`, `minSalary` (USD), `skills`, `urgent`, orden y paginación → `items`, `total`, `page`, `pageSize`, `facets` | público |
 | GET/PUT | `/v1/candidates/me` | Ver / actualizar los datos profesionales del perfil | candidate |
@@ -65,7 +65,10 @@ Cambios de esquema: `Job.urgent`, `Job.softSkills`, `Job.status` agrega `closed`
 | POST | `/v1/chat/conversations/{id}/attachments?fileName=` | Cuerpo binario PNG/JPG/WEBP/PDF/TXT ≤ 5 MB; el tipo se valida por *magic bytes* (`422` si no coincide) | participante |
 | GET | `/v1/chat/attachments/{id}` | Descarga con `X-Content-Type-Options: nosniff`, CSP `sandbox` y `Cache-Control: private, no-store`; `inline` para imágenes, `attachment` para documentos | participante |
 
-**Solo desarrollo** (`DEMO_AUTH=true` y `EMAIL_PROVIDER=log`; si no, `404`): `GET /v1/dev/emails` devuelve la bandeja
+**Límite de intentos:** login, login de demo y registro aceptan `AUTH_RATE_LIMIT_MAX` peticiones (10) por IP, ruta y minuto;
+después responden `429 rate-limited` con `Retry-After`. **Contrato navegable:** `GET /docs` (Swagger UI) y `GET /docs/json`.
+
+**Solo desarrollo** (`DEV_EMAILS=true` y `EMAIL_PROVIDER=log`; si no, `404`): `GET /v1/dev/emails` devuelve la bandeja
 simulada (`to`, `subject`, `text`, `html`, `sentAt`; máx. 100) y `GET /v1/dev/emails/{index}/html` el correo renderizado
 (`0` = el más reciente) con CSP sin scripts y `nosniff`. Los correos usan la plantilla de
 `notifications/domain/email-template.ts` (HTML + texto) y enlaces absolutos con `APP_URL` (change `add-email-templates`).

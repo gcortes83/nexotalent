@@ -1,6 +1,7 @@
 # Build desde la raíz del repo: docker build -f apps/api/Dockerfile -t nexotalent-api .
 # La misma imagen sirve la API (CMD por defecto) y ejecuta migraciones/seed:
-#   docker run --rm -e DATABASE_URL=… nexotalent-api dist/cli/db.js migrate seed
+#   docker run --rm -e DATABASE_URL=… nexotalent-api dist/cli/db.js migrate
+# "seed" borra y recarga datos de demo: en esta imagen exige además -e ALLOW_DEMO_SEED=true.
 FROM node:24-slim AS build
 WORKDIR /repo
 COPY package.json package-lock.json ./
@@ -17,6 +18,7 @@ COPY --from=build /repo/node_modules ./node_modules
 COPY --from=build /repo/apps/api/dist ./dist
 COPY --from=build /repo/apps/api/migrations ./migrations
 COPY --from=build /repo/apps/api/package.json ./
+COPY api/openapi.yaml /api/openapi.yaml
 EXPOSE 4000
 USER nonroot
 HEALTHCHECK --interval=10s --timeout=3s --retries=5 \

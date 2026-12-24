@@ -24,9 +24,9 @@ contener `<script>`, imágenes remotas ni píxeles de rastreo.
 - **THEN** el HTML los muestra escapados y no contiene ninguna etiqueta `<script>`
 
 ### Requirement: Vista previa de correos simulados
-Con `DEMO_AUTH=true` y `EMAIL_PROVIDER=log`, `GET /v1/dev/emails/{index}/html` SHALL devolver el HTML del correo simulado
+Con `DEV_EMAILS=true` y `EMAIL_PROVIDER=log`, `GET /v1/dev/emails/{index}/html` SHALL devolver el HTML del correo simulado
 número `index` (0 = el más reciente) con `Content-Type: text/html`, `X-Content-Type-Options: nosniff` y una CSP que bloquee
-scripts. Un índice inexistente, o el modo sin demo, MUST responder `404`.
+scripts. Un índice inexistente, o la bandeja desactivada, MUST responder `404`.
 
 #### Scenario: Ver el último correo
 - **GIVEN** que se envió el aviso de preselección

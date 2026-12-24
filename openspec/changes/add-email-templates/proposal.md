@@ -17,7 +17,7 @@ Los avisos por correo (preselección, oferta, contratación, rechazo y vacante c
 3. **Seguro por diseño:** todo dato dinámico se escapa; solo CSS en línea, sin imágenes remotas, scripts ni píxeles de
    rastreo; los enlaces usan `APP_URL` (nueva variable, por defecto `http://localhost:5173`; solo `http`/`https`).
 4. **Vista previa en desarrollo:** `GET /v1/dev/emails/{index}/html` muestra el correo simulado ya renderizado
-   (solo con `DEMO_AUTH=true` y `EMAIL_PROVIDER=log`), con CSP que bloquea scripts.
+   (solo con `DEV_EMAILS=true` y `EMAIL_PROVIDER=log`), con CSP que bloquea scripts.
 
 ## Fuera de alcance
 Plantillas por idioma del usuario (el correo sale en español, como hasta hoy), preferencias de envío, imágenes alojadas,

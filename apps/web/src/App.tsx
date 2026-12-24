@@ -72,6 +72,7 @@ function Layout() {
           )}
         </nav>
       </header>
+      {import.meta.env.VITE_DEMO_NOTICE === 'true' && <p className="demo-notice small" role="note">{t.common.demoNotice}</p>}
       <main id="main" className="container has-ai-bg"><Outlet /></main>
       {/* Apps móviles antes del footer (para candidatos: se omite en el portal del empleador). */}
       {appsAllowed && !appsHidden && <MobileAppsSection onHide={() => setAppsVisibility(true)} />}

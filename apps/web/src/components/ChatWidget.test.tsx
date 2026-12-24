@@ -59,7 +59,7 @@ describe('ChatWidget', () => {
     candidateApi();
     renderWidget({ token: 'tkn' });
     expect(await screen.findByRole('button', { name: /Abrir chat/ })).toBeInTheDocument();
-    expect(await screen.findByLabelText('2 mensajes sin leer')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Abrir chat · 2 mensajes sin leer' })).toBeInTheDocument();
   });
 
   it('la burbuja de bienvenida menciona #Reclutador y se puede cerrar', async () => {

@@ -68,7 +68,8 @@ export default function RadarSvg({
   };
 
   return (
-    <RadarChart width={size} height={size} data={data} outerRadius={size < 360 ? '70%' : '80%'} margin={{ top: 24, right: side, bottom: 24, left: side }}>
+    // El SVG va dentro de aria-hidden (la tabla es la versión accesible): sin esto recharts lo deja enfocable con Tab.
+    <RadarChart accessibilityLayer={false} width={size} height={size} data={data} outerRadius={size < 360 ? '70%' : '80%'} margin={{ top: 24, right: side, bottom: 24, left: side }}>
       <PolarGrid stroke="var(--nx-border)" />
       <PolarAngleAxis dataKey="axis" tick={tick} />
       <PolarRadiusAxis domain={[0, 5]} tickCount={6} tick={false} axisLine={false} />

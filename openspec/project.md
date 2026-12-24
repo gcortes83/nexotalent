@@ -7,4 +7,5 @@
 - **Convenciones:** español (México) en documentación, inglés en código; ULID con prefijo (`app_…`); errores RFC 9457; `If-Match` para escrituras concurrentes; datos solo sintéticos.
 - **Ética:** solo skills confirmadas cuentan; atributos protegidos excluidos; la IA no rechaza ni contrata.
 - **Capacidades:** `matching`, `applications-pipeline`, `candidate-profile` (en `specs/`); `accounts`, `job-management`, `notifications`, `job-catalog`, `web-experience` (delta en `changes/add-accounts-jobs-notifications/specs/`).
-- **Pendiente:** apps móviles iOS y Android (change `add-mobile-support`, estado PENDIENTE).
+- **Endurecimiento:** change `address-final-feedback` (configuración segura por defecto, límite de intentos, cabeceras, `/docs`, demo en un contenedor).
+- **Pendiente:** URL pública de la demo; proveedor de IA real; apps móviles iOS y Android (change `add-mobile-support`, estado PENDIENTE).

@@ -1,9 +1,9 @@
 /**
  * Change add-email-templates: plantilla HTML + texto de los avisos por correo (dominio puro).
  */
+import { DEFAULT_APP_URL } from '../../src/shared/app-url.js';
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_APP_URL,
   escapeHtml,
   renderNotificationEmail,
   type EmailTemplateInput,

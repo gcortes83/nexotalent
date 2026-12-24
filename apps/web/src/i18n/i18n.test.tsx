@@ -56,8 +56,8 @@ describe('selector de idioma (footer)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: /explicado skill por skill/ })).toBeInTheDocument();
 
     const switcher = screen.getByRole('group', { name: 'Idioma' });
-    expect(within(switcher).getByRole('button', { name: 'Español' })).toHaveAttribute('aria-pressed', 'true');
-    await userEvent.click(within(switcher).getByRole('button', { name: 'English' }));
+    expect(within(switcher).getByRole('button', { name: /Español/ })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(within(switcher).getByRole('button', { name: /English/ }));
 
     expect(await screen.findByRole('heading', { level: 1, name: /explained skill by skill/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Sign up as a candidate' })).toHaveAttribute('href', '/registro/candidato');
@@ -114,7 +114,7 @@ describe('cambio de idioma en vivo', () => {
     fakeApi({ 'GET /v1/jobs': () => ({ body: { items: [] } }) });
     renderAt('/', { lang: 'en' });
     const footer = await screen.findByRole('contentinfo');
-    await userEvent.click(within(footer).getByRole('button', { name: 'Español' }));
+    await userEvent.click(within(footer).getByRole('button', { name: /Español/ }));
     await waitFor(() => expect(within(footer).getByRole('navigation', { name: 'Producto' })).toBeInTheDocument());
   });
 });

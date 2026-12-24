@@ -14,6 +14,8 @@ asistente **determinista** (sin LLM), escalamiento `#Reclutador`, adjuntos valid
 El asistente nunca promete decisiones de contratación (regla 5); pasarlo a LLM requiere un change aprobado (regla 7).
 Change `add-email-templates`: los avisos por correo usan plantilla HTML + texto (`notifications/domain/email-template.ts`)
 con enlaces basados en `APP_URL`; vista previa en `GET /v1/dev/emails/{index}/html` (solo desarrollo).
+Change `address-final-feedback`: `DEMO_AUTH` y `DEV_EMAILS` son `false` por defecto; login y registro con límite por IP
+(`AUTH_RATE_LIMIT_MAX`, `TRUST_PROXY`); `helmet`; contrato en `/docs`; demo de un contenedor (`Dockerfile.demo`, `docs/20`).
 
 | Ruta | Qué es |
 |---|---|
@@ -44,4 +46,5 @@ con enlaces basados en `APP_URL`; vista previa en `GET /v1/dev/emails/{index}/ht
 
 ## Definición de terminado
 `npm test` y `npm run typecheck` en verde · cobertura de dominio y aplicación ≥ 80 % · spec y `tasks.md` actualizados ·
-revisión del subagente `adversarial-reviewer` sin BLOCKER · entrada en `CHANGELOG.md`.
+revisión del subagente `adversarial-reviewer` sin BLOCKER · entrada en `CHANGELOG.md` ·
+`make check-clone` en verde **después del commit** (ningún archivo sin añadir).

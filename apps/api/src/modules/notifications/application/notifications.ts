@@ -1,7 +1,8 @@
 import type { Deps } from '../../../ports.js';
 import { NotFoundError } from '../../../shared/errors.js';
 import { newId } from '../../../shared/ids.js';
-import { DEFAULT_APP_URL, renderNotificationEmail } from '../domain/email-template.js';
+import { DEFAULT_APP_URL } from '../../../shared/app-url.js';
+import { renderNotificationEmail } from '../domain/email-template.js';
 import type { Notification, NotificationKind } from '../domain/notification.js';
 
 export interface NotifyInput {

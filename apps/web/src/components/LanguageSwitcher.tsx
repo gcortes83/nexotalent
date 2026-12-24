@@ -13,7 +13,7 @@ export function LanguageSwitcher() {
           lang={l.code}
           className={`lang-switch__btn${lang === l.code ? ' lang-switch__btn--active' : ''}`}
           aria-pressed={lang === l.code}
-          aria-label={l.name}
+          aria-label={`${l.short} · ${l.name}`}
           title={t.lang.switchTo(l.name)}
           onClick={() => setLang(l.code)}
         >

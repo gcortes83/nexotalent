@@ -135,7 +135,7 @@ function ChatWidgetSession({ intervalMs }: { intervalMs: number }) {
       <button
         type="button"
         className="chat-launcher"
-        aria-label={open ? t.chat.close : t.chat.open}
+        aria-label={`${open ? t.chat.close : t.chat.open}${badge > 0 ? ` · ${t.chat.unread(badge)}` : ''}`}
         aria-expanded={open}
         onClick={() => {
           setOpen((o) => !o);
@@ -144,7 +144,7 @@ function ChatWidgetSession({ intervalMs }: { intervalMs: number }) {
       >
         <ChatIcon className="chat-launcher__icon" />
         {badge > 0 && (
-          <span className={`chat-badge${alerts > 0 && !isCandidate ? ' chat-badge--alert' : ''}`} aria-label={t.chat.unread(badge)}>
+          <span className={`chat-badge${alerts > 0 && !isCandidate ? ' chat-badge--alert' : ''}`} aria-hidden="true">
             {badge > 99 ? '99+' : badge}
           </span>
         )}

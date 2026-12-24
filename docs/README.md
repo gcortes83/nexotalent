@@ -1,9 +1,11 @@
 # NexoTalent AI · Documentación técnica
 
-Plataforma de reclutamiento AI-native (polyrepo · Node.js · React · AWS). Estos documentos viven en el repo `nexo-specs/docs/` y son la fuente de verdad para humanos y agentes.
+Fuente de verdad para humanos y agentes. Lo implementado está en 16–20; 01–05, 09, 11 y 12 describen la visión v2 (polyrepo,
+microservicios, AWS) y abren con su nota de estado.
 
 | # | Documento | Contenido |
 |---|---|---|
+| 00 | [Ficha y memoria del proyecto](00-ficha-del-proyecto.md) | Secciones de la plantilla de entrega del curso |
 | 01 | [Visión del producto](01-vision-producto.md) | Problema, personas, roles, funcionalidades, estados, modelo de negocio, benchmark de competidores |
 | 02 | [Arquitectura](02-arquitectura.md) | Arquitectura de despliegue: microservicios, EDA, BFF, C4, optimización de llamadas, polyrepo, ADRs. Incluye el mapa módulo del MVP → servicio y el módulo del chat (§9) |
 | 03 | [Arquitectura de IA](03-arquitectura-ai.md) | Arquitectura de despliegue del `ai-svc`: LLM gateway, extracción, matching, radar, RAG, MCP, agentes, evals. Incluye qué está implementado en el MVP |
@@ -21,8 +23,11 @@ Plataforma de reclutamiento AI-native (polyrepo · Node.js · React · AWS). Est
 | 15 | [Roadmap](15-roadmap.md) | Fases, plan de 8 semanas, riesgos |
 | 16 | [Funcionalidades Operativas](16-funcionalidades-operativas.md) | Funcionalidades implementadas en código: API, web y pruebas que las cubren; qué se simula y qué no es operativo |
 | 17 | [Guía de pruebas](17-guia-de-pruebas.md) | Cómo probar la aplicación: flujos principales, credenciales, datos de prueba, payloads de la API y capturas de pantalla |
-| 18 | [Reporte de pruebas](18-reporte-de-pruebas.md) | Resultados de todas las suites (unitarias, HTTP, web, hooks, integración, funcionales y E2E: 544/544), cobertura y pendientes |
+| 18 | [Reporte de pruebas](18-reporte-de-pruebas.md) | Resultados de todas las suites, cobertura y cómo reproducirlos |
+| 19 | [Operación local](19-operacion-local.md) | URLs, cuentas de demo, comandos `make`, variables de entorno y problemas comunes |
+| 20 | [Despliegue](20-despliegue.md) | Demo de un contenedor, blueprint de Render y lista de producción |
+| — | [Futuro](future/) | Prompts de las apps móviles (pendientes) |
 
 El MVP se entrega como monolito modular ([ADR-0001](adr/0001-monolito-modular-mvp.md)); 02, 03 y 05 describen la arquitectura con la que se despliega (microservicios, eventos e IA) y cada uno abre con su nota de estado. Estado real del MVP web (monolito modular en `apps/`): ver §1.1–1.2 de [07](07-api.md), §6 de [08](08-frontend-ux.md), §8 de [10](10-estrategia-testing.md), los tickets del change `add-accounts-jobs-notifications` en [14](14-tickets-trabajo.md) y [`../CHANGELOG.md`](../CHANGELOG.md).
 
-Los prompts para generar y construir todo esto están en [`../prompts.md`](../prompts.md) (FASE C: C0–C19 ejecutados en la CLI); los de las apps móviles en [`../android-prompts.md`](../android-prompts.md) y [`../ios-prompts.md`](../ios-prompts.md).
+Los prompts para generar y construir todo esto están en [`../prompts.md`](../prompts.md) (FASE C: C0–C22 ejecutados en la CLI, con el commit de cada uno); los de las apps móviles en [`future/android-prompts.md`](future/android-prompts.md) y [`future/ios-prompts.md`](future/ios-prompts.md).

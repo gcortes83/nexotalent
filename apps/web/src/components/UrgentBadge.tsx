@@ -16,7 +16,8 @@ export function FlameIcon({ size = 14 }: { size?: number }) {
 export function UrgentBadge({ compact = false }: { compact?: boolean }) {
   const { t } = useI18n();
   return (
-    <span className={`urgent-badge${compact ? ' urgent-badge--compact' : ''}`} title={t.urgent.title} aria-label={compact ? t.urgent.compact : undefined}>
+    <span className={`urgent-badge${compact ? ' urgent-badge--compact' : ''}`} title={t.urgent.title}
+      {...(compact ? { role: 'img', 'aria-label': t.urgent.compact } : {})}>
       <FlameIcon />
       {!compact && <span>{t.urgent.badge}</span>}
     </span>

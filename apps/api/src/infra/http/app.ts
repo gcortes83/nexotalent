@@ -1,5 +1,12 @@
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
 import jwt from '@fastify/jwt';
+import rateLimit from '@fastify/rate-limit';
+import fastifyStatic from '@fastify/static';
+import swagger from '@fastify/swagger';
+import swaggerUi from '@fastify/swagger-ui';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import {
@@ -67,9 +74,26 @@ export interface AppConfig {
   demoAuth: boolean;
   corsOrigins: string[];
   logger?: boolean;
-  /** Correos simulados (EMAIL_PROVIDER=log), expuestos en GET /v1/dev/emails si demoAuth. */
+  /** Correos simulados (EMAIL_PROVIDER=log), expuestos sin autenticación en GET /v1/dev/emails solo si devEmails. */
   outbox?: () => OutboxEmail[];
+  devEmails?: boolean;
+  /** Peticiones de login y registro por IP, ruta y minuto (10 si no se indica). */
+  authRateLimitMax?: number;
+  /** IP o CIDR (separados por comas) de los proxies de confianza; vacío = se ignora X-Forwarded-For. */
+  trustProxy?: string;
+  /** Carpeta con la web compilada; si se indica, la API también sirve la SPA. */
+  webDist?: string;
 }
+
+/** api/openapi.yaml en el repo; /api/openapi.yaml en las imágenes Docker (mismo recorrido relativo desde dist). */
+const OPENAPI_PATH = fileURLToPath(new URL('../../../../../api/openapi.yaml', import.meta.url));
+
+const API_CSP = "default-src 'none'; frame-ancestors 'none'";
+/** Rutas de React Router: sin punto (no son archivos) y fuera de los prefijos de la API. */
+const SPA_PAGE = /^\/(?!\/)(?!(?:v1|docs|assets|health)(?:\/|$))[^.]*$/i;
+/** Misma política que apps/web/security-headers.conf (nginx). */
+const SPA_CSP =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
 const idParam = z.object({ id: z.string().min(1).max(64) });
 const jobParam = z.object({ jobId: z.string().min(1).max(64) });
@@ -91,10 +115,27 @@ export async function buildApp(deps: Deps, config: AppConfig): Promise<FastifyIn
     logger: config.logger
       ? { redact: ['req.headers.authorization', '*.email', '*.resumeText', '*.text'] }
       : false,
+    trustProxy: config.trustProxy || false,
+    // Una URL mal formada (/%) se rechaza antes de los hooks: hay que poner aquí las cabeceras de seguridad.
+    frameworkErrors: (error, req, reply) => {
+      reply.header('X-Content-Type-Options', 'nosniff').header('X-Frame-Options', 'DENY').header('Content-Security-Policy', API_CSP);
+      problemHandler(error, req, reply);
+    },
     genReqId: (req) => (req.headers['x-correlation-id'] as string | undefined) ?? crypto.randomUUID(),
   });
-  await app.register(cors, { origin: config.corsOrigins, exposedHeaders: ['ETag', 'X-Correlation-Id'] });
+  // La API responde JSON: nada que cargar ni enmarcar. Las rutas con HTML o archivos definen su propia CSP.
+  await app.register(helmet, {
+    contentSecurityPolicy: { useDefaults: false, directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
+    frameguard: { action: 'deny' },
+  });
+  await app.register(cors, { origin: config.corsOrigins, exposedHeaders: ['ETag', 'X-Correlation-Id', 'Retry-After'] });
   await app.register(jwt, { secret: config.jwtSecret, sign: { expiresIn: '8h' } });
+  // Contador en memoria: vale para una instancia; con varias hace falta un almacén compartido (Redis) o el WAF.
+  await app.register(rateLimit, {
+    global: false,
+    errorResponseBuilder: () => new DomainError(429, 'rate-limited', 'Demasiados intentos; espera un minuto y vuelve a intentar'),
+  });
+  const authLimit = { config: { rateLimit: { max: config.authRateLimitMax ?? 10, timeWindow: '1 minute' } } };
   app.setErrorHandler(problemHandler);
   app.addHook('onSend', async (req, reply) => {
     reply.header('X-Correlation-Id', req.id);
@@ -118,7 +159,7 @@ export async function buildApp(deps: Deps, config: AppConfig): Promise<FastifyIn
   app.get('/health', async () => ({ status: 'ok' }));
 
   // ── Auth de demo (simula Cognito; deshabilitado si DEMO_AUTH=false) ────────────────
-  app.post('/v1/auth/demo-login', async (req) => {
+  app.post('/v1/auth/demo-login', authLimit, async (req) => {
     if (!config.demoAuth) throw new NotFoundError('Ruta');
     const { email } = z.object({ email: z.email() }).parse(req.body);
     const user = await deps.users.getByEmail(email);
@@ -213,15 +254,15 @@ export async function buildApp(deps: Deps, config: AppConfig): Promise<FastifyIn
   });
 
   // ── Cuentas: registro y login con contraseña (change add-accounts-jobs-notifications) ──
-  app.post('/v1/auth/register/candidate', async (req, reply) => {
+  app.post('/v1/auth/register/candidate', authLimit, async (req, reply) => {
     const user = await registerCandidate(deps, registerCandidateSchema.parse(req.body));
     return reply.status(201).send({ token: issueToken(user), user });
   });
-  app.post('/v1/auth/register/employer', async (req, reply) => {
+  app.post('/v1/auth/register/employer', authLimit, async (req, reply) => {
     const user = await registerEmployer(deps, registerEmployerSchema.parse(req.body));
     return reply.status(201).send({ token: issueToken(user), user });
   });
-  app.post('/v1/auth/login', async (req) => {
+  app.post('/v1/auth/login', authLimit, async (req) => {
     const user = await loginWithPassword(deps, loginSchema.parse(req.body));
     return { token: issueToken(user), user };
   });
@@ -349,15 +390,15 @@ export async function buildApp(deps: Deps, config: AppConfig): Promise<FastifyIn
       .send(file.data);
   });
 
-  // ── Solo desarrollo: correos simulados (EMAIL_PROVIDER=log) ─────────────────────
+  // ── Solo desarrollo: correos simulados (DEV_EMAILS=true y EMAIL_PROVIDER=log) ───
   app.get('/v1/dev/emails', async () => {
-    if (!config.demoAuth || !config.outbox) throw new NotFoundError('Ruta');
+    if (!config.devEmails || !config.outbox) throw new NotFoundError('Ruta');
     return { items: config.outbox() };
   });
 
   // Vista previa del correo simulado ya renderizado (0 = el más reciente). La CSP bloquea scripts y recursos remotos.
   app.get('/v1/dev/emails/:index/html', async (req, reply) => {
-    if (!config.demoAuth || !config.outbox) throw new NotFoundError('Ruta');
+    if (!config.devEmails || !config.outbox) throw new NotFoundError('Ruta');
     const raw = (req.params as { index: string }).index;
     const mail = /^\d{1,2}$/.test(raw) ? config.outbox()[Number(raw)] : undefined;
     if (!mail?.html) throw new NotFoundError('Correo');
@@ -367,6 +408,30 @@ export async function buildApp(deps: Deps, config: AppConfig): Promise<FastifyIn
       .header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; sandbox; base-uri 'none'; form-action 'none'")
       .header('Cache-Control', 'no-store')
       .send(mail.html);
+  });
+
+  // ── Contrato navegable (Swagger UI) ─────────────────────────────────────────────
+  await app.register(swagger, { mode: 'static', specification: { path: OPENAPI_PATH, baseDir: dirname(OPENAPI_PATH) } });
+  await app.register(swaggerUi, { routePrefix: '/docs', staticCSP: true });
+
+  // ── SPA (solo con WEB_DIST): archivos estáticos e index.html para las rutas de React Router ──
+  if (config.webDist) {
+    await app.register(fastifyStatic, {
+      root: resolve(config.webDist),
+      wildcard: false,
+      decorateReply: true,
+      cacheControl: false,
+      setHeaders: (res, path) => {
+        res.header('Content-Security-Policy', SPA_CSP);
+        res.header('Cache-Control', path.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache');
+      },
+    });
+  }
+  app.setNotFoundHandler((req, reply) => {
+    // Fastify ya rechazó las URL que no se pueden decodificar (400).
+    const isPage = SPA_PAGE.test(decodeURIComponent(req.url.split('?')[0]!));
+    if (config.webDist && isPage && (req.method === 'GET' || req.method === 'HEAD')) return reply.sendFile('index.html');
+    throw new NotFoundError('Ruta');
   });
 
   return app;

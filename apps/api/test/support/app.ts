@@ -1,20 +1,23 @@
 import { createLogEmailSender } from '../../src/infra/email/email-senders.js';
-import { buildApp } from '../../src/infra/http/app.js';
+import { buildApp, type AppConfig } from '../../src/infra/http/app.js';
 import { createMemoryDeps } from '../../src/infra/memory/memory-adapters.js';
 import { buildSeed } from '../../src/seed/seed-data.js';
 import { fixedClock } from '../../src/shared/clock.js';
 
 export const NOW = '2026-11-17T12:00:00.000Z';
 
-export async function testApp() {
+export async function testApp(overrides: Partial<AppConfig> = {}) {
   const clock = fixedClock(NOW);
   const email = createLogEmailSender();
   const deps = createMemoryDeps(buildSeed(clock.now()), clock, email);
   const app = await buildApp(deps, {
     jwtSecret: 'test-secret-test-secret-test-secret-123',
     demoAuth: true,
+    devEmails: true,
+    authRateLimitMax: 1000,
     corsOrigins: ['http://localhost:5173'],
     outbox: email.outbox,
+    ...overrides,
   });
   const login = async (email: string) => {
     const res = await app.inject({ method: 'POST', url: '/v1/auth/demo-login', payload: { email } });

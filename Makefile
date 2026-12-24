@@ -30,8 +30,8 @@ define wait_http
 endef
 
 .PHONY: help setup env install build buid db-up mail-up db-down db-migrate migrate db-seed db-reset start start-memory stop \
-        test test-unit test-api test-web test-hooks coverage typecheck test-int test-functional test-e2e test-all \
-        docker-build docker-up docker-down docker-logs docker-seed docker-test clean
+        test test-unit test-api test-web test-hooks coverage typecheck test-int test-functional test-e2e test-all check-clone \
+        docker-build docker-up docker-down docker-logs docker-seed docker-test demo-up demo-down clean
 
 help: ## Lista todos los atajos
 	@echo "NexoTalent AI · comandos make"
@@ -50,11 +50,8 @@ setup: ## Solo la primera vez: instala dependencias, crea los .env, levanta las 
 install: ## Instala dependencias (npm ci)
 	npm ci --no-audit --no-fund
 
-env: ## Crea apps/api/.env y apps/web/.env a partir de las plantillas (no sobrescribe)
-	@for app in $(API_DIR) $(WEB_DIR); do \
-	  if [ -f $$app/.env ]; then echo "• $$app/.env ya existe (no se toca)"; \
-	  else cp $$app/env.example $$app/.env && echo "✔ creado $$app/.env"; fi; \
-	done
+env: ## Crea los .env desde las plantillas; si ya existen, añade solo las variables que falten
+	@for app in $(API_DIR) $(WEB_DIR); do node scripts/merge-env.mjs $$app/env.example $$app/.env || exit 1; done
 
 # ── Compilación ──────────────────────────────────────────────────────────────────────
 build: ## Compila backend y frontend (make build backend | make build frontend)
@@ -146,6 +143,12 @@ test-functional: ## Pruebas funcionales en vivo contra la app levantada (API_URL
 test-e2e: ## E2E en navegador (Playwright + Chrome) contra la app levantada (WEB_URL)
 	WEB_URL=$(WEB_URL) npm run test:e2e
 
+check-clone: ## Instala, compila tipos y prueba un clon limpio del último commit (detecta archivos sin commit)
+	@if [ -n "$$(git status --porcelain)" ]; then echo "⚠ Hay cambios sin commit; NO forman parte de esta comprobación:"; git status --short; fi
+	@tmp=$$(mktemp -d); trap 'rm -r -f "$$tmp"' EXIT; \
+	git clone -q . "$$tmp/repo" && cd "$$tmp/repo" && echo "Clon limpio de $$(git log -1 --format='%h %s')" && \
+	npm ci --no-audit --no-fund && npm run typecheck && npm test && echo "✔ El último commit funciona desde un clon limpio"
+
 test-all: typecheck test test-int ## Typecheck + unitarias + integración
 
 # ── Docker (stack completo) ──────────────────────────────────────────────────────────
@@ -153,8 +156,9 @@ docker-build: ## Construye las imágenes de API y web
 	$(require_docker)
 	$(COMPOSE) build migrate web
 
-docker-up: ## Levanta todo en Docker: bases, migrate+seed, API :4000 y web :8080
+docker-up: ## Levanta todo en Docker (solo desarrollo: BORRA y recarga los datos de demo)
 	$(require_docker)
+	@echo "⚠ Entorno de desarrollo: se borran y recargan los datos de demo. No es para producción (docs/20-despliegue.md)."
 	$(COMPOSE) up -d --build
 	$(call wait_http,$(DOCKER_WEB_URL)/health)
 	@echo "✔ Web $(DOCKER_WEB_URL)   ·   API http://localhost:4000   ·   Correos http://localhost:8025   ·   make docker-logs"
@@ -171,6 +175,18 @@ docker-seed: ## Vuelve a migrar y recargar los datos de demo en Docker
 docker-test: ## Funcionales + E2E contra el stack de Docker
 	API_URL=http://localhost:4000 WEB_URL=$(DOCKER_WEB_URL) npm run test:functional
 	WEB_URL=$(DOCKER_WEB_URL) npm run test:e2e
+
+demo-up: ## Demo de un contenedor, como en el despliegue (web + API en http://localhost:4100, sin base de datos)
+	$(require_docker)
+	docker build -f Dockerfile.demo -t nexotalent-demo:local .
+	@docker rm -f nexotalent-demo >/dev/null 2>&1 || true
+	docker run -d --name nexotalent-demo -p 4100:4000 -e DEMO_AUTH=true \
+	  -e JWT_SECRET=$${JWT_SECRET:-local-demo-secret-at-least-32-characters} nexotalent-demo:local
+	$(call wait_http,http://localhost:4100/health)
+	@echo "✔ Demo en http://localhost:4100   ·   detener: make demo-down"
+
+demo-down: ## Detiene la demo de un contenedor
+	docker rm -f nexotalent-demo
 
 clean: ## Borra artefactos de compilación y reportes
 	rm -r -f $(API_DIR)/dist $(WEB_DIR)/dist $(API_DIR)/coverage $(WEB_DIR)/coverage playwright-report test-results

@@ -1,6 +1,6 @@
 # prompts.md · NexoTalent AI
 
-Prompts para construir **NexoTalent AI** con un agente de código (Claude Code o cualquier agente compatible con `AGENTS.md`), en orden: **diseño y documentación → specs → desarrollo backend → frontend → pruebas → despliegue en AWS**. Los prompts de las apps nativas están en `android-prompts.md` e `ios-prompts.md` (⏸️ **PENDIENTES**: la implementación y las pruebas de mobile no se han ejecutado).
+Prompts para construir **NexoTalent AI** con un agente de código (Claude Code o cualquier agente compatible con `AGENTS.md`), en orden: **diseño y documentación → specs → desarrollo backend → frontend → pruebas → despliegue en AWS**. Los prompts de las apps nativas están en `docs/future/android-prompts.md` e `docs/future/ios-prompts.md` (⏸️ **PENDIENTES**: la implementación y las pruebas de mobile no se han ejecutado).
 
 ---
 
@@ -63,6 +63,27 @@ Prompts para construir **NexoTalent AI** con un agente de código (Claude Code o
 
 ---
 
+## Trazabilidad: prompt → commit
+
+Los prompts C0–C18 se desarrollaron en sesiones previas y se subieron juntos, por eso comparten commit. Desde C22 la regla es
+**un commit por prompt**, con el código de prompt en el mensaje.
+
+| Prompt | Commit | Qué quedó en ese commit |
+|---|---|---|
+| P1.x · Diseño y documentación | [`a665940`](https://github.com/gcortes83/nexotalent/commit/a665940) | `docs/01`–`docs/15` (rama `feature/entrega-1-gc`) |
+| C0–C18 · Núcleo, cuentas, vacantes, notificaciones, i18n | [`eb0b9da`](https://github.com/gcortes83/nexotalent/commit/eb0b9da) | `apps/`, `openspec/`, `.claude/`, `tests/`, CI |
+| C5 · Persistencia (ajuste) | [`a219bf2`](https://github.com/gcortes83/nexotalent/commit/a219bf2) | Prueba de integración que fuerza el plan HNSW |
+| C14 · Responsivo (ajuste) y C19 · Documentación | [`eb0b9da`](https://github.com/gcortes83/nexotalent/commit/eb0b9da), [`47bc4c7`](https://github.com/gcortes83/nexotalent/commit/47bc4c7) | Correcciones de ancho en Linux y `docs/02`, `03`, `05` |
+| **C20 · Chat con el reclutador** | [`55f1c46`](https://github.com/gcortes83/nexotalent/commit/55f1c46) | Rutas `/v1/chat/**`, contrato, puerto, cliente web, estilos y documentación |
+| **C20 · Chat (archivos que faltaban)** | [`7e1b082`](https://github.com/gcortes83/nexotalent/commit/7e1b082) | `modules/chat/**`, `chat-adapter.ts`, migración `0005`, `ChatWidget`, `chat-sounds` y todas sus pruebas |
+| **C21 · Plantillas de correo** | [`7e1b082`](https://github.com/gcortes83/nexotalent/commit/7e1b082) | `email-template.ts`, vista previa y pruebas |
+| C22 · Correcciones del feedback final | el commit que añade `openspec/changes/address-final-feedback` | Ver C22 |
+
+> **Qué falló en la entrega:** `55f1c46` importaba módulos del chat que no se añadieron con `git add`; por eso la rama revisada no
+> arrancaba. `7e1b082` los incorporó. Ahora lo detectan `make check-clone` y la CI en todas las ramas.
+
+---
+
 ## Estado de ejecución (actualizado el 19 de noviembre de 2026) · tras el feedback de la 1.ª entrega
 
 El feedback de LIDR (luz amarilla) pidió **congelar un núcleo pequeño de punta a punta**, simular lo que no es núcleo,
@@ -81,7 +102,7 @@ tiene ahora tres partes:
 | **Pruebas** | ✅ **con IA** | TDD rojo→verde en `docs/evidence/`; **137 tests de API + 81 de web + 31 de hooks** (`make test`, 19/11/2026); funcionales en vivo (`tests/functional`, UC-00…UC-16) y E2E con Playwright (`tests/e2e`, E2E-01…E2E-24 + auditoría responsiva); CI en `.github/workflows/ci.yml` (C2, C3, C8, C10) |
 | Despliegue | ⏳ pendiente (versión mínima; `deployment.md` no generado) | se generará con sus propios prompts (C9) |
 | Mantenimiento | ⏳ pendiente | se generará con sus propios prompts |
-| **Mobile iOS / Android** | ⏸️ **PENDIENTE** (implementación y pruebas) | `ios-prompts.md`, `android-prompts.md`, `openspec/changes/add-mobile-support` |
+| **Mobile iOS / Android** | ⏸️ **PENDIENTE** (implementación y pruebas) | `docs/future/ios-prompts.md`, `docs/future/android-prompts.md`, `openspec/changes/add-mobile-support` |
 
 **Qué entra en el núcleo:** subir CV → confirmar skills → radar y score → postular → stepper → el reclutador cambia el estatus
 (+ estancadas a 3/5 días en el dashboard).
@@ -579,6 +600,29 @@ Crea el change openspec/changes/add-email-templates y aplícalo con TDD:
 
 > Por que en la guia de pruebas md F10 en la parte de correos simulado solo se ve el json aun no esta definido un template
 > para los correos? → Si, genera los templates y actualiza el md de la guia de pruebas
+</details>
+
+### C22 · Correcciones del feedback de la entrega final ✅ 🧪 🛡️ 📚 M4, M9, M11
+> Ejecutado el 23/12/2026 sobre el informe `docs/feedback/02/`.
+```text
+[Prompt 23-MVP]
+Lee el informe de docs/feedback/02 y crea el change openspec/changes/address-final-feedback con un punto por cada PUNTO
+DÉBIL y MIXTO. Verifica primero, en un clon limpio, qué puntos ya están resueltos. Después:
+1. Fase roja con el subagente test-writer; rojo en docs/evidence/tdd-hardening-red.log.
+2. API: DEMO_AUTH y DEV_EMAILS en false por defecto, DEFAULT_APP_URL fuera del dominio, límite de intentos en
+   autenticación, cabeceras con helmet, /docs con el contrato y seed bloqueado en producción sin permiso explícito.
+3. CI en todas las ramas, make check-clone, .nvmrc y auditoría axe en los E2E; corrige lo que encuentre.
+4. Demo de un solo contenedor lista para publicar. No publiques nada.
+5. README corto (arranque en cinco comandos), detalle en docs/, prompts enlazados a commits y feedback resumido.
+6. Ejecuta todas las suites, regenera docs/18 con las cifras reales y pasa el adversarial-reviewer.
+```
+**Entregables:** `openspec/changes/address-final-feedback/**`, `docs/evidence/tdd-hardening-{red,green}.log`, `docs/19`, `docs/20`,
+`Dockerfile.demo`, `render.yaml`, `tests/e2e/a11y.spec.ts`.
+
+<details><summary>Prompt original (23/12/2026)</summary>
+
+> Revisa el feedback en docs/feedback/02/Guillermo Cortés - NexoTalent AI.pdf, ya agregué los cambios que no estaban en la
+> rama, revisa los PUNTO DEBIL y MIXTO y haz las correcciones y mejoras necesarias.
 </details>
 
 ### Prompts operativos (no generan código)
@@ -1545,7 +1589,7 @@ Guíame paso a paso (yo ejecuto los comandos con mis credenciales; tú no ejecut
 
 ### P7.3 · Preparar fase móvil · ⏸️ PENDIENTE
 > **Pendiente:** la implementación y las pruebas de las apps **iOS** y **Android** no se ejecutan en esta entrega
-> (fuera del núcleo MVP, según el feedback). Ver `ios-prompts.md`, `android-prompts.md` y
+> (fuera del núcleo MVP, según el feedback). Ver `docs/future/ios-prompts.md`, `docs/future/android-prompts.md` y
 > `openspec/changes/add-mobile-support/proposal.md`.
 ```text
 [Prompt 50]
@@ -1554,7 +1598,7 @@ Guíame paso a paso (yo ejecuto los comandos con mis credenciales; tú no ejecut
    registro de dispositivo, deep links, CV upload).
 2. Lista los gaps.
 3. Crea el change proposal add-mobile-support.
-4. Después continúa con android-prompts.md e ios-prompts.md.
+4. Después continúa con docs/future/android-prompts.md e docs/future/ios-prompts.md.
 ```
 
 ---

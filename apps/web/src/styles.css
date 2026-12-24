@@ -756,3 +756,6 @@ body:has(.chat-teaser) .toasts { bottom: 210px; }
 @media (prefers-reduced-motion: reduce) {
   .chat-badge--alert, .chat-teaser { animation: none; }
 }
+
+/* Aviso de la demo pública (VITE_DEMO_NOTICE) */
+.demo-notice { position: relative; z-index: 1; margin: 0; padding: .5rem 1rem; text-align: center; background: #3b2f0b; color: #ffe9a8; }

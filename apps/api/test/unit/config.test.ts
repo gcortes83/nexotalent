@@ -4,15 +4,34 @@ import { loadEnv } from '../../src/config.js';
 const SECRET = 'x'.repeat(32);
 
 describe('loadEnv', () => {
-  it('aplica valores por defecto seguros para desarrollo', () => {
+  it('aplica valores por defecto seguros', () => {
     const env = loadEnv({ JWT_SECRET: SECRET });
-    expect(env).toMatchObject({ PORT: 4000, HOST: '0.0.0.0', STORAGE: 'memory', DEMO_AUTH: true, AI_PROVIDER: 'mock' });
+    expect(env).toMatchObject({ PORT: 4000, HOST: '0.0.0.0', STORAGE: 'memory', AI_PROVIDER: 'mock' });
+    expect(env).toMatchObject({ DEMO_AUTH: false, DEV_EMAILS: false, AUTH_RATE_LIMIT_MAX: 10, TRUST_PROXY: '' });
+    expect(env.WEB_DIST).toBeUndefined();
   });
 
   it('convierte PORT y DEMO_AUTH', () => {
     const env = loadEnv({ JWT_SECRET: SECRET, PORT: '8080', DEMO_AUTH: 'false' });
     expect(env.PORT).toBe(8080);
     expect(env.DEMO_AUTH).toBe(false);
+  });
+
+  it('convierte DEV_EMAILS, AUTH_RATE_LIMIT_MAX, TRUST_PROXY y WEB_DIST', () => {
+    const env = loadEnv({
+      JWT_SECRET: SECRET, DEMO_AUTH: 'true', DEV_EMAILS: 'true', AUTH_RATE_LIMIT_MAX: '3', TRUST_PROXY: 'uniquelocal, 192.0.2.0/24', WEB_DIST: '/srv/web',
+    });
+    expect(env).toMatchObject({ DEMO_AUTH: true, DEV_EMAILS: true, AUTH_RATE_LIMIT_MAX: 3, TRUST_PROXY: 'uniquelocal, 192.0.2.0/24', WEB_DIST: '/srv/web' });
+  });
+
+  it.each([
+    ['DEV_EMAILS', 'si'],
+    ['AUTH_RATE_LIMIT_MAX', '0'],
+    ['AUTH_RATE_LIMIT_MAX', '2.5'],
+    ['TRUST_PROXY', '1'],
+    ['TRUST_PROXY', 'true'],
+  ])('rechaza %s=%s', (key, value) => {
+    expect(() => loadEnv({ JWT_SECRET: SECRET, [key]: value })).toThrow(new RegExp(key));
   });
 
   it('rechaza un JWT_SECRET corto', () => {

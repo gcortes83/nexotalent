@@ -1,29 +1,34 @@
 # 18 · Reporte de pruebas
 
-Resultado de **todas** las suites automatizadas del núcleo MVP, ejecutadas el **17/12/2026** sobre la rama
-`final-project-gc` (último commit `47bc4c7` + cambios sin commit del change `add-recruiter-chat`).
-Cómo probar a mano cada flujo: [17 · Guía de pruebas](17-guia-de-pruebas.md). Estrategia: [10 · Estrategia de testing](10-estrategia-testing.md).
+Resultado de **todas** las suites automatizadas, ejecutadas el **23/12/2026** sobre una copia limpia del change
+`address-final-feedback` (solo archivos versionables, con `npm ci` y sin configuración local). Para repetirlo desde el commit que
+contiene este archivo: `make check-clone`. Cómo probar a mano: [17 · Guía de pruebas](17-guia-de-pruebas.md). Estrategia:
+[10 · Estrategia de testing](10-estrategia-testing.md).
 
-**Entorno:** macOS · Node 25.6.1 · Vitest 4.1 · Playwright 1.65 (Google Chrome) · PostgreSQL 16 + pgvector en Docker
-(`postgres-test`, puerto 5433) · app en modo memoria (`make start-memory`) para las suites funcionales y E2E.
+> **Sobre el reporte anterior (17/12/2026):** se generó con archivos del chat que no estaban en el commit entregado, así que nadie
+> más podía reproducirlo. Este lo sustituye.
+
+**Entorno:** macOS · Node 25.6.1 (la CI usa Node 24) · Vitest 4.1 · Playwright 1.65 (Google Chrome) · PostgreSQL 16 + pgvector en Docker.
 
 ## Resumen
 
-| Nivel | Suite | Archivos | Pruebas | Pasan | Fallan | Duración | Comando |
-|---|---|---:|---:|---:|---:|---:|---|
-| Unitarias | API · dominio y casos de uso | 11 | 219 | 219 | 0 | 0.7 s | `npm run test:unit -w @nexo/api` |
-| HTTP | API · rutas Fastify (`app.inject`) | 5 | 72 | 72 | 0 | 1.2 s | `npm run test:http -w @nexo/api` |
-| Componentes y páginas | Web · Vitest + Testing Library | 13 | 95 | 95 | 0 | 3.2 s | `npm test -w @nexo/web` |
-| Hooks del harness | `.claude/hooks` · `node --test` | 3 | 31 | 31 | 0 | 0.1 s | `npm run test:hooks` |
-| Integración | PostgreSQL 16 + pgvector real | 1 | 7 | 7 | 0 | 1.4 s | `make test-int` |
-| Funcionales | API y web en vivo · `node --test` | 3 | 42 | 42 | 0 | 0.8 s | `make test-functional` |
-| End-to-end | Navegador · Playwright | 5 | 78 | 78 | 0 | 96 s | `make test-e2e` |
-| **Total** | | **41** | **544** | **544** | **0** | | |
+| Nivel | Suite | Archivos | Pruebas | Pasan | Fallan | Comando |
+|---|---|---:|---:|---:|---:|---|
+| Unitarias | API · dominio, casos de uso, configuración | 13 | 231 | 231 | 0 | `npm run test:unit -w @nexo/api` |
+| HTTP | API · rutas Fastify (`app.inject`) | 6 | 108 | 108 | 0 | `npm run test:http -w @nexo/api` |
+| Componentes y páginas | Web · Vitest + Testing Library | 13 | 95 | 95 | 0 | `npm test -w @nexo/web` |
+| Hooks del harness | `.claude/hooks` · `node --test` | 3 | 31 | 31 | 0 | `npm run test:hooks` |
+| Integración | PostgreSQL 16 + pgvector real | 1 | 7 | 7 | 0 | `make test-int` |
+| Funcionales | API y web en vivo · `node --test` | 3 | 42 | 42 | 0 | `make test-functional` |
+| End-to-end | Navegador · Playwright | 6 | 96 | 96 | 0 | `make test-e2e` |
+| **Total** | | **45** | **610** | **610** | **0** | |
 
-Además: `npm run typecheck` (API y web) **sin errores**, y `npm run lint:api` (OpenAPI 0.3.0) **válido** con 10
-advertencias de estilo (descripciones de etiquetas y URL de servidor de ejemplo), las mismas que antes del chat.
+Las funcionales y los E2E pasaron en dos entornos: API en memoria + Vite, y el stack de Docker (nginx + PostgreSQL). Las auditorías
+responsiva y de accesibilidad se corrieron además contra la imagen de demo (`Dockerfile.demo`).
 
-> `make test` corre unitarias, HTTP, web y hooks (417 pruebas). E2E actualizado el 17/12/2026 con `chat.spec.ts` (78/78). Las funcionales y E2E requieren la app levantada; la
+`npm run typecheck` **sin errores** y `npm run lint:api` (OpenAPI 0.4.0) **válido** con 10 advertencias de estilo.
+
+> `make test` corre unitarias, HTTP, web y hooks (465 pruebas). Las funcionales y E2E requieren la app levantada; la
 > integración requiere `make db-up`. Sin `TEST_DATABASE_URL`, la integración se marca como omitida, no como fallida.
 
 ## Cobertura
@@ -44,8 +49,9 @@ Umbral del proyecto: **80 %** en dominio y aplicación de la API (`apps/api/vite
 | jobs/application | 91.4 % | 82.5 % | 95.1 % | 95.3 % |
 | matching/domain | 97.4 % | 94.0 % | 100 % | 97.8 % |
 | matching/application | 94.1 % | 87.5 % | 100 % | 100 % |
-| notifications/application | 93.8 % | 81.8 % | 83.3 % | 92.9 % |
-| **Total** | **96.2 %** | **87.2 %** | **98.0 %** | **98.0 %** |
+| notifications/application | 94.1 % | 84.6 % | 83.3 % | 100 % |
+| notifications/domain | 100 % | 89.5 % | 100 % | 100 % |
+| **Total** | **96.3 %** | **87.3 %** | **98.1 %** | **98.1 %** |
 
 ✅ Cumple el umbral. La única cifra por debajo del 80 % es la de ramas de `candidates/application` (73.1 %); el umbral
 se mide sobre el total.
@@ -58,15 +64,15 @@ se mide sobre el total.
 | `src/auth` | 96.6 % | 87.5 % | 100 % | 100 % |
 | `src/pages` | 88.4 % | 77.9 % | 81.6 % | 92.2 % |
 | `src/api` | 74.4 % | 63.1 % | 83.0 % | 78.9 % |
-| `src/components` | 62.2 % | 67.3 % | 71.3 % | 63.3 % |
+| `src/components` | 62.2 % | 67.5 % | 71.3 % | 63.3 % |
 | `src/i18n` | 61.5 % | 52.2 % | 51.9 % | 61.1 % |
-| **Total** | **75.3 %** | **73.0 %** | **74.4 %** | **77.2 %** |
+| **Total** | **75.3 %** | **73.1 %** | **74.4 %** | **77.2 %** |
 
 `src/components` e `src/i18n` bajan el total: el fondo animado (canvas) y el diccionario en inglés se cubren sobre todo en E2E.
 
 ## Detalle por suite
 
-### 1. Unitarias · API (`apps/api/test/unit`) · 219/219
+### 1. Unitarias · API (`apps/api/test/unit`) · 231/231
 
 | Archivo | Pruebas | Qué cubre |
 |---|---:|---|
@@ -79,10 +85,12 @@ se mide sobre el total.
 | `job-import-and-password.test.ts` | 12 | Importación CSV/JSON/PDF y hash de contraseñas (scrypt) |
 | `job-search.test.ts` | 8 | Búsqueda, filtros facetados, orden y paginación |
 | `extractor-and-embedding.test.ts` | 6 | Extractor por taxonomía y embeddings deterministas |
-| `config.test.ts` | 6 | Configuración validada con Zod |
+| `memory-attachments.test.ts` | 1 | Tope global de adjuntos en memoria |
+| `config.test.ts` | 12 | Configuración validada con Zod y valores seguros por defecto |
+| `db-cli.test.ts` | 5 | El seed se rechaza en producción sin `ALLOW_DEMO_SEED=true` |
 | `stepper.test.ts` | 5 | Stepper de la postulación |
 
-### 2. HTTP · API (`apps/api/test/http`) · 72/72
+### 2. HTTP · API (`apps/api/test/http`) · 108/108
 
 | Archivo | Pruebas | Qué cubre |
 |---|---:|---|
@@ -90,7 +98,8 @@ se mide sobre el total.
 | `accounts-jobs-notifications.test.ts` | 18 | Registro, login, gestión e importación de vacantes, cierre y notificaciones |
 | `employer-flow.test.ts` | 12 | Dashboard del empleador, candidatos por match, `If-Match` (428/412/409), aislamiento entre organizaciones |
 | `candidate-flow.test.ts` | 11 | CV, confirmación de skills, match con ETag/304, postulación y dashboard |
-| `email-templates.test.ts` | 7 | Correos de preselección y vacante cerrada con HTML y botón, `deps.appUrl`, vista previa `/v1/dev/emails/{index}/html` (CSP exacta, `nosniff`), `404` fuera de rango y `404` sin demo o sin bandeja simulada |
+| `platform-hardening.test.ts` | 35 | Límite de intentos por IP y proxy de confianza, cabeceras, `/docs`, contrato = rutas reales, SPA servida por la API |
+| `email-templates.test.ts` | 8 | Correos de preselección y vacante cerrada con HTML y botón, `deps.appUrl`, vista previa `/v1/dev/emails/{index}/html` (CSP exacta, `nosniff`), `404` fuera de rango y `404` sin `DEV_EMAILS` o sin bandeja simulada |
 
 ### 3. Componentes y páginas · Web (`apps/web/src`) · 95/95
 
@@ -134,7 +143,7 @@ se mide sobre el total.
 | UC-10 · dashboards del empleador y estancadas (3/5 días) | UC-16 · importación de vacantes |
 | WEB-01 · entrega de la SPA | WEB-02 · proxy same-origin `/v1` → API |
 
-### 7. End-to-end · Playwright (`tests/e2e`) · 78/78
+### 7. End-to-end · Playwright (`tests/e2e`) · 96/96
 
 | Archivo | Pruebas | Casos |
 |---|---:|---|
@@ -142,7 +151,8 @@ se mide sobre el total.
 | `accounts-jobs.spec.ts` | 7 | E2E-10 landing · E2E-11 login y demo · E2E-12 empleador crea y publica · E2E-13 candidata sube CV y se postula · E2E-14 toast «Seleccionado» · E2E-15 vacante cerrada · E2E-16 importación CSV |
 | `i18n-apply.spec.ts` | 9 | E2E-20 y E2E-21 idioma ES/EN · E2E-22 postular sin sesión con regreso a la vacante · E2E-23 selector de idioma fijo (3 anchos) · E2E-24 footer legal en 2 líneas (3 anchos) |
 | `chat.spec.ts` | 5 | E2E-25 widget solo con sesión y burbuja `#Reclutador` recordada · E2E-26 asistente con salario, requisitos y decisión humana; conversación reutilizada · E2E-27 imagen, `.bat` descargado como `.txt`, archivo disfrazado rechazado y datos de contacto · E2E-28 `#Reclutador` → sonido de **notificación** (660 + 990 Hz) para el reclutador, el asistente deja de responder, la respuesta suena como **mensaje** (520 Hz) para la candidata y la alerta se apaga al leer · E2E-29 otra organización no ve la conversación y el silencio se recuerda |
-| `responsive.spec.ts` | 51 | 17 páginas × 3 anchos (360, 768 y 1280 px) sin scroll horizontal |
+| `a11y.spec.ts` | 18 | E2E-30: axe WCAG A/AA en 16 páginas y el chat abierto; login solo con teclado |
+| `responsive.spec.ts` | 51 | 16 páginas × 3 anchos (360, 768 y 1280 px) sin scroll horizontal, y ancho y filtros del catálogo a 900, 1280 y 1600 px |
 
 ## Hallazgos y pendientes
 
@@ -151,6 +161,7 @@ se mide sobre el total.
   y E2E (5, `tests/e2e/chat.spec.ts`; los sonidos se verifican con un doble de `AudioContext`). Falta un caso UC-17 en
   `tests/functional`.
 - **Teléfono de contacto sin probar:** el hook `pii-guard` bloquea cualquier teléfono en pruebas, incluido `555-000-0000`.
+- **Accesibilidad:** axe no evalúa el contraste sobre gradientes ni el fondo animado; falta esa revisión manual y una con lector de pantalla.
 - **Cobertura web (75 %)** sin umbral; los puntos bajos son `src/components` (fondo animado) y `src/i18n`.
 - **TDD:** evidencias rojo/verde en [`evidence/`](evidence/) (`tdd-*-red.log` / `tdd-*-green.log`); revisión adversarial
   del chat en [`reviews/2026-12-17-recruiter-chat.md`](reviews/2026-12-17-recruiter-chat.md).
@@ -158,6 +169,7 @@ se mide sobre el total.
 ## Cómo regenerar este reporte
 
 ```bash
+make check-clone               # clon limpio del último commit: instala, typecheck y pruebas
 make test                      # unitarias + HTTP + web + hooks
 make coverage                  # cobertura API (umbral 80 %) y web
 make test-int                  # integración (levanta PostgreSQL con make db-up)

@@ -1,0 +1,24 @@
+# Demo de un solo contenedor: la API sirve también la SPA (WEB_DIST) con datos sintéticos en memoria. Sin base de datos.
+#   make demo-up   →   http://localhost:4100
+FROM node:24-slim AS build
+WORKDIR /repo
+COPY package.json package-lock.json ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+RUN npm ci -w @nexo/api -w @nexo/web --include-workspace-root=false --no-audit --no-fund
+COPY apps apps
+# Muestra el aviso «demo pública» en todas las páginas
+ENV VITE_DEMO_NOTICE=true
+RUN npm run build -w @nexo/api && npm run build -w @nexo/web && npm prune --omit=dev -w @nexo/api --no-audit --no-fund
+
+FROM gcr.io/distroless/nodejs24-debian12:nonroot
+WORKDIR /app
+ENV NODE_ENV=production PORT=4000 HOST=0.0.0.0 STORAGE=memory EMAIL_PROVIDER=log WEB_DIST=/app/web
+COPY --from=build /repo/node_modules ./node_modules
+COPY --from=build /repo/apps/api/dist ./dist
+COPY --from=build /repo/apps/api/package.json ./
+COPY --from=build /repo/apps/web/dist ./web
+COPY api/openapi.yaml /api/openapi.yaml
+EXPOSE 4000
+USER nonroot
+CMD ["dist/main.js"]

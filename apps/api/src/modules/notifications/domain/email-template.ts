@@ -1,3 +1,4 @@
+import { DEFAULT_APP_URL } from '../../../shared/app-url.js';
 import type { NotificationKind } from './notification.js';
 
 /**
@@ -5,8 +6,6 @@ import type { NotificationKind } from './notification.js';
  * Reglas: todo dato dinámico se escapa; solo CSS en línea y tablas (compatibles con clientes de correo);
  * sin imágenes remotas, scripts, hojas externas ni píxeles de rastreo.
  */
-
-export const DEFAULT_APP_URL = 'http://localhost:5173';
 
 export interface EmailTemplateInput {
   recipientName: string;
