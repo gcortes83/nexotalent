@@ -1,0 +1,30 @@
+> test
+> npm test -w @nexo/api && npm test -w @nexo/web && npm run test:hooks
+> @nexo/api@0.1.0 test
+> vitest run --project unit --project http
+ RUN  v4.1.12 /Users/guillermocortes/development/training/LIDR/project/nexotalent/apps/api
+ Test Files  19 passed (19)
+      Tests  339 passed (339)
+   Start at  22:05:02
+   Duration  4.11s (transform 2.43s, setup 0ms, import 6.55s, tests 10.20s, environment 1ms)
+> @nexo/web@0.1.0 test
+> vitest run
+ RUN  v4.1.12 /Users/guillermocortes/development/training/LIDR/project/nexotalent/apps/web
+ Test Files  13 passed (13)
+      Tests  95 passed (95)
+   Start at  22:05:07
+   Duration  3.21s (transform 1.43s, setup 1.88s, import 2.31s, tests 7.73s, environment 8.65s)
+> test:hooks
+> node --test ".claude/hooks/test/*.test.mjs"
+▶ block-dangerous
+▶ protect-files
+▶ pii-guard
+ℹ tests 31
+ℹ suites 3
+ℹ pass 31
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 70.058625
+test 0

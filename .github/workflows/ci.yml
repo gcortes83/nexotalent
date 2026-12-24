@@ -1,0 +1,91 @@
+name: ci
+# En todas las ramas: la rama de entrega no pasaba por aquí y se publicó con archivos sin commit.
+# actions/checkout es un clon limpio, así que cualquier módulo que falte rompe typecheck o las pruebas.
+on:
+  pull_request:
+  push:
+    branches: ['**']
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: nexo
+          POSTGRES_PASSWORD: nexo_ci_only
+          POSTGRES_DB: nexotalent_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U nexo" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint:api
+      - run: npm run typecheck
+      - run: npm run coverage
+      - run: npm run test:hooks
+      - name: Integración (PostgreSQL + pgvector)
+        run: npm run test:int
+        env:
+          TEST_DATABASE_URL: postgres://nexo:nexo_ci_only@localhost:5432/nexotalent_test
+      - run: npm run build
+
+  # Pruebas funcionales en vivo + E2E en navegador contra la app levantada (API en memoria + Vite).
+  functional:
+    runs-on: ubuntu-latest
+    needs: test
+    env:
+      JWT_SECRET: ci-only-secret-ci-only-secret-0123456789
+      STORAGE: memory
+      DEMO_AUTH: 'true'
+      DEV_EMAILS: 'true'
+      AUTH_RATE_LIMIT_MAX: '1000'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Levantar API y web
+        run: |
+          npm run dev:api > api.log 2>&1 &
+          npm run dev:web > web.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://localhost:5173/health && break; sleep 2; done
+      - run: npm run test:functional
+      - run: npm run test:e2e
+        env:
+          PW_CHANNEL: chromium
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            api.log
+            web.log
+
+  # La imagen que se publica como demo: construye, arranca y sirve web + API sin base de datos.
+  demo-image:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - run: make demo-up
+      - name: Sirve la web y el catálogo
+        run: |
+          curl -fsS http://localhost:4100/ -o index.html && grep -q 'id="root"' index.html
+          curl -fsS http://localhost:4100/v1/jobs -o jobs.json && grep -q '"total":100' jobs.json
+      - if: failure()
+        run: docker logs nexotalent-demo

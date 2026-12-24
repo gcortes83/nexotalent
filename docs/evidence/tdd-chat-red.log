@@ -1,0 +1,324 @@
+# TDD fase ROJA · change add-recruiter-chat
+# Fecha: 2026-12-17 18:09:16 CST
+
+## $ cd apps/api && npx vitest run test/unit/chat-domain.test.ts test/http/chat.test.ts
+
+ RUN  v4.1.12 /Users/guillermocortes/development/training/LIDR/project/nexotalent/apps/api
+
+ ❯ |unit| test/unit/chat-domain.test.ts (0 test)
+ ❯ |http| test/http/chat.test.ts (15 tests | 15 failed) 320ms
+     × 201 la primera vez, 200 la segunda con la misma conversación y una sola bienvenida 126ms
+     × vacante en borrador → 404 (la ruta existe: una publicada sí abre) 18ms
+     × un reclutador no puede abrir conversaciones (403) 16ms
+     × sin token → 401 10ms
+     × la candidata ve solo las suyas; el reclutador ve las de su organización 11ms
+     × otro candidato o un reclutador de otra organización recibe 404 15ms
+     × responde a la pregunta de salario con el rango en US$ 25ms
+     × mensajes en orden cronológico ascendente 12ms
+     × texto vacío o mayor a 2000 → 422 9ms
+     × escala, alerta al reclutador, el bot deja de responder y el reclutador atiende 10ms
+     × el reclutador responde y la candidata ve mensajes sin leer 24ms
+     × comparte contacto (201) y rechaza correo inválido (422) 11ms
+     × sube un PNG y solo los participantes lo descargan con nosniff 8ms
+     × PNG falso (texto con Content-Type image/png) → 422 y no se guarda 9ms
+     × un PDF se guarda como documento y se descarga como attachment 14ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| test/unit/chat-domain.test.ts [ test/unit/chat-domain.test.ts ]
+Error: Cannot find module '../../src/modules/chat/domain/chat-bot.js' imported from /Users/guillermocortes/development/training/LIDR/project/nexotalent/apps/api/test/unit/chat-domain.test.ts
+ ❯ test/unit/chat-domain.test.ts:6:1
+      4|  */
+      5| import { describe, expect, it } from 'vitest';
+      6| import { botReply, detectIntent, welcomeMessage } from '../../src/modu…
+       | ^
+      7| import { MAX_CHAT_TEXT, mentionsRecruiter, needsRecruiter, previewOf }…
+      8| import { classifyAttachment, MAX_ATTACHMENT_BYTES, safeFileName } from…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/16]⎯
+
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 15 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |http| test/http/chat.test.ts > abrir conversación por vacante > 201 la primera vez, 200 la segunda con la misma conversación y una sola bienvenida
+AssertionError: expected 404 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 404
+
+ ❯ test/http/chat.test.ts:52:30
+     50|   it('201 la primera vez, 200 la segunda con la misma conversación y u…
+     51|     const first = await open();
+     52|     expect(first.statusCode).toBe(201);
+       |                              ^
+     53|     expect(first.json().created).toBe(true);
+     54|     const conv = first.json().conversation;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/16]⎯
+
+ FAIL  |http| test/http/chat.test.ts > abrir conversación por vacante > vacante en borrador → 404 (la ruta existe: una publicada sí abre)
+AssertionError: expected 404 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 404
+
+ ❯ test/http/chat.test.ts:83:57
+     81|
+     82|   it('vacante en borrador → 404 (la ruta existe: una publicada sí abre…
+     83|     expect((await open('job_backend_node')).statusCode).toBe(201);
+       |                                                         ^
+     84|     expect((await open('job_draft')).statusCode).toBe(404);
+     85|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/16]⎯
+
+ FAIL  |http| test/http/chat.test.ts > abrir conversación por vacante > un reclutador no puede abrir conversaciones (403)
+AssertionError: expected 404 to be 403 // Object.is equality
+
+- Expected
++ Received
+
+- 403
++ 404
+
+ ❯ test/http/chat.test.ts:88:64
+     86|
+     87|   it('un reclutador no puede abrir conversaciones (403)', async () => {
+     88|     expect((await open('job_backend_node', ruben)).statusCode).toBe(40…
+       |                                                                ^
+     89|   });
+     90|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/16]⎯
+
+ FAIL  |http| test/http/chat.test.ts > abrir conversación por vacante > sin token → 401
+AssertionError: expected 404 to be 401 // Object.is equality
+
+- Expected
++ Received
+
+- 401
++ 404
+
+ ❯ test/http/chat.test.ts:92:94
+     90|
+     91|   it('sin token → 401', async () => {
+     92|     expect((await post('/v1/chat/conversations', { jobId: 'job_backend…
+       |                                                                                              ^
+     93|     expect((await get('/v1/chat/conversations')).statusCode).toBe(401);
+     94|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/16]⎯
+
+ FAIL  |http| test/http/chat.test.ts > listado y permisos > la candidata ve solo las suyas; el reclutador ve las de su organización
+AssertionError: expected [ 200, 201 ] to include 404
+ ❯ openId test/http/chat.test.ts:31:22
+     29| const openId = async (jobId = 'job_backend_node') => {
+     30|   const res = await open(jobId);
+     31|   expect([200, 201]).toContain(res.statusCode);
+       |                      ^
+     32|   return res.json().conversation.id as string;
+     33| };
+ ❯ test/http/chat.test.ts:99:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/16]⎯
+
+ FAIL  |http| test/http/chat.test.ts > listado y permisos > otro candidato o un reclutador de otra organización recibe 404
+AssertionError: expected [ 200, 201 ] to include 404
+ ❯ openId test/http/chat.test.ts:31:22
+     29| const openId = async (jobId = 'job_backend_node') => {
+     30|   const res = await open(jobId);
+     31|   expect([200, 201]).toContain(res.statusCode);
+       |                      ^
+     32|   return res.json().conversation.id as string;
+     33| };
+ ❯ test/http/chat.test.ts:117:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/16]⎯
+
+ FAIL  |http| test/http/chat.test.ts > asistente > responde a la pregunta de salario con el rango en US$
+AssertionError: expected [ 200, 201 ] to include 404
+ ❯ openId test/http/chat.test.ts:31:22
+     29| const openId = async (jobId = 'job_backend_node') => {
+     30|   const res = await open(jobId);
+     31|   expect([200, 201]).toContain(res.statusCode);
+       |                      ^
+     32|   return res.json().conversation.id as string;
+     33| };
+ ❯ test/http/chat.test.ts:126:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/16]⎯
+
+ FAIL  |http| test/http/chat.test.ts > asistente > mensajes en orden cronológico ascendente
+AssertionError: expected [ 200, 201 ] to include 404
+ ❯ openId test/http/chat.test.ts:31:22
+     29| const openId = async (jobId = 'job_backend_node') => {
+     30|   const res = await open(jobId);
+     31|   expect([200, 201]).toContain(res.statusCode);
+       |                      ^
+     32|   return res.json().conversation.id as string;
+     33| };
+ ❯ test/http/chat.test.ts:137:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/16]⎯
+
+ FAIL  |http| test/http/chat.test.ts > asistente > texto vacío o mayor a 2000 → 422
+AssertionError: expected [ 200, 201 ] to include 404
+ ❯ openId test/http/chat.test.ts:31:22
+     29| const openId = async (jobId = 'job_backend_node') => {
+     30|   const res = await open(jobId);
+     31|   expect([200, 201]).toContain(res.statusCode);
+       |                      ^
+     32|   return res.json().conversation.id as string;
+     33| };
+ ❯ test/http/chat.test.ts:146:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/16]⎯
+
+ FAIL  |http| test/http/chat.test.ts > escalamiento con #Reclutador > escala, alerta al reclutador, el bot deja de responder y el reclutador atiende
+AssertionError: expected [ 200, 201 ] to include 404
+ ❯ openId test/http/chat.test.ts:31:22
+     29| const openId = async (jobId = 'job_backend_node') => {
+     30|   const res = await open(jobId);
+     31|   expect([200, 201]).toContain(res.statusCode);
+       |                      ^
+     32|   return res.json().conversation.id as string;
+     33| };
+ ❯ test/http/chat.test.ts:154:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/16]⎯
+
+ FAIL  |http| test/http/chat.test.ts > escalamiento con #Reclutador > el reclutador responde y la candidata ve mensajes sin leer
+AssertionError: expected [ 200, 201 ] to include 404
+ ❯ openId test/http/chat.test.ts:31:22
+     29| const openId = async (jobId = 'job_backend_node') => {
+     30|   const res = await open(jobId);
+     31|   expect([200, 201]).toContain(res.statusCode);
+       |                      ^
+     32|   return res.json().conversation.id as string;
+     33| };
+ ❯ test/http/chat.test.ts:177:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/16]⎯
+
+ FAIL  |http| test/http/chat.test.ts > datos de contacto > comparte contacto (201) y rechaza correo inválido (422)
+AssertionError: expected [ 200, 201 ] to include 404
+ ❯ openId test/http/chat.test.ts:31:22
+     29| const openId = async (jobId = 'job_backend_node') => {
+     30|   const res = await open(jobId);
+     31|   expect([200, 201]).toContain(res.statusCode);
+       |                      ^
+     32|   return res.json().conversation.id as string;
+     33| };
+ ❯ test/http/chat.test.ts:198:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/16]⎯
+
+ FAIL  |http| test/http/chat.test.ts > adjuntos > sube un PNG y solo los participantes lo descargan con nosniff
+AssertionError: expected [ 200, 201 ] to include 404
+ ❯ openId test/http/chat.test.ts:31:22
+     29| const openId = async (jobId = 'job_backend_node') => {
+     30|   const res = await open(jobId);
+     31|   expect([200, 201]).toContain(res.statusCode);
+       |                      ^
+     32|   return res.json().conversation.id as string;
+     33| };
+ ❯ test/http/chat.test.ts:211:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/16]⎯
+
+ FAIL  |http| test/http/chat.test.ts > adjuntos > PNG falso (texto con Content-Type image/png) → 422 y no se guarda
+AssertionError: expected [ 200, 201 ] to include 404
+ ❯ openId test/http/chat.test.ts:31:22
+     29| const openId = async (jobId = 'job_backend_node') => {
+     30|   const res = await open(jobId);
+     31|   expect([200, 201]).toContain(res.statusCode);
+       |                      ^
+     32|   return res.json().conversation.id as string;
+     33| };
+ ❯ test/http/chat.test.ts:229:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/16]⎯
+
+ FAIL  |http| test/http/chat.test.ts > adjuntos > un PDF se guarda como documento y se descarga como attachment
+AssertionError: expected [ 200, 201 ] to include 404
+ ❯ openId test/http/chat.test.ts:31:22
+     29| const openId = async (jobId = 'job_backend_node') => {
+     30|   const res = await open(jobId);
+     31|   expect([200, 201]).toContain(res.statusCode);
+       |                      ^
+     32|   return res.json().conversation.id as string;
+     33| };
+ ❯ test/http/chat.test.ts:237:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/16]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  15 failed (15)
+   Start at  18:09:17
+   Duration  750ms (transform 146ms, setup 0ms, import 321ms, tests 320ms, environment 0ms)
+
+exit code: 1
+
+## $ cd apps/web && npx vitest run src/components/chat-sounds.test.ts src/components/ChatWidget.test.tsx
+
+ RUN  v4.1.12 /Users/guillermocortes/development/training/LIDR/project/nexotalent/apps/web
+
+ ❯ src/components/ChatWidget.test.tsx (0 test)
+ ❯ src/components/chat-sounds.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/components/ChatWidget.test.tsx [ src/components/ChatWidget.test.tsx ]
+Error: Failed to resolve import "./ChatWidget" from "src/components/ChatWidget.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /Users/guillermocortes/development/training/LIDR/project/nexotalent/apps/web/src/components/ChatWidget.test.tsx:11:27
+  8  |  import { fakeApi } from "../test/fake-api";
+  9  |  import { ana } from "../test/fixtures";
+  10 |  import { ChatWidget } from "./ChatWidget";
+     |                              ^
+  11 |  var _jsxFileName = "/Users/guillermocortes/development/training/LIDR/project/nexotalent/apps/web/src/components/ChatW...
+  12 |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+ ❯ TransformPluginContext._formatLog ../../node_modules/vite/dist/node/chunks/node.js:8865:39
+ ❯ TransformPluginContext.error ../../node_modules/vite/dist/node/chunks/node.js:8862:14
+ ❯ resolveId ../../node_modules/vite/dist/node/chunks/node.js:26552:18
+ ❯ ../../node_modules/vite/dist/node/chunks/node.js:26651:23
+ ❯ TransformPluginContext.transform ../../node_modules/vite/dist/node/chunks/node.js:26624:4
+ ❯ EnvironmentPluginContainer.transform ../../node_modules/vite/dist/node/chunks/node.js:8636:14
+ ❯ loadAndTransform ../../node_modules/vite/dist/node/chunks/node.js:20112:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/components/chat-sounds.test.ts [ src/components/chat-sounds.test.ts ]
+Error: Failed to resolve import "./chat-sounds" from "src/components/chat-sounds.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /Users/guillermocortes/development/training/LIDR/project/nexotalent/apps/web/src/components/chat-sounds.test.ts:2:44
+  1  |  import { describe, expect, it } from "vitest";
+  2  |  import { soundFor } from "./chat-sounds";
+     |                            ^
+  3  |  const snap = (unreadCount, alerts = []) => ({
+  4  |  	unreadCount,
+ ❯ TransformPluginContext._formatLog ../../node_modules/vite/dist/node/chunks/node.js:8865:39
+ ❯ TransformPluginContext.error ../../node_modules/vite/dist/node/chunks/node.js:8862:14
+ ❯ resolveId ../../node_modules/vite/dist/node/chunks/node.js:26552:18
+ ❯ ../../node_modules/vite/dist/node/chunks/node.js:26651:23
+ ❯ TransformPluginContext.transform ../../node_modules/vite/dist/node/chunks/node.js:26624:4
+ ❯ EnvironmentPluginContainer.transform ../../node_modules/vite/dist/node/chunks/node.js:8636:14
+ ❯ loadAndTransform ../../node_modules/vite/dist/node/chunks/node.js:20112:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  no tests
+   Start at  18:09:18
+   Duration  753ms (transform 35ms, setup 233ms, import 0ms, tests 0ms, environment 967ms)
+
+exit code: 1

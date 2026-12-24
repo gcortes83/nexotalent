@@ -1,0 +1,464 @@
+
+ RUN  v4.1.12 /Users/guillermocortes/development/training/LIDR/project/nexotalent/apps/api
+
+ ❯ |unit| test/unit/config.test.ts (12 tests | 7 failed) 15ms
+     × aplica valores por defecto seguros 8ms
+     × convierte DEV_EMAILS, AUTH_RATE_LIMIT_MAX, TRUST_PROXY y WEB_DIST 1ms
+     × rechaza DEV_EMAILS=si 1ms
+     × rechaza AUTH_RATE_LIMIT_MAX=0 0ms
+     × rechaza AUTH_RATE_LIMIT_MAX=2.5 0ms
+     × rechaza TRUST_PROXY=-1 0ms
+     × rechaza TRUST_PROXY=1.5 0ms
+ ❯ |http| test/http/email-templates.test.ts (8 tests | 2 failed) 573ms
+     × DEV_EMAILS=false con DEMO_AUTH=true → mismo estado en la bandeja y en la vista previa 74ms
+     × DEV_EMAILS=true con DEMO_AUTH=false → mismo estado en la bandeja y en la vista previa 28ms
+ ❯ |unit| test/unit/db-cli.test.ts (5 tests | 3 failed) 101ms
+     × NODE_ENV=production con ALLOW_DEMO_SEED=undefined → se rechaza sin conectarse 74ms
+     × NODE_ENV=production con ALLOW_DEMO_SEED=false → se rechaza sin conectarse 7ms
+     × NODE_ENV=production con ALLOW_DEMO_SEED=1 → se rechaza sin conectarse 7ms
+ ❯ |http| test/http/platform-hardening.test.ts (23 tests | 20 failed) 2077ms
+     × login: al superar el límite responde 429 y otra IP sigue pasando 534ms
+     × login de demo: al superar el límite responde 429 y otra IP sigue pasando 42ms
+     × registro de candidato: al superar el límite responde 429 y otra IP sigue pasando 183ms
+     × registro de empleador: al superar el límite responde 429 y otra IP sigue pasando 145ms
+     × bloquea aunque la contraseña ya sea correcta 141ms
+     × cuenta cada ruta por separado y no afecta a /health ni a /v1/jobs 136ms
+     × sin authRateLimitMax el límite es 10 355ms
+     × trustProxy=undefined: cambiar X-Forwarded-For no evita el límite 135ms
+     × trustProxy=0: cambiar X-Forwarded-For no evita el límite 134ms
+     × trustProxy=1: cuenta por la última IP (la del proxy), no por las que falsifica el cliente 140ms
+     × /health (200) incluye nosniff, protección de framing y CSP restrictiva 8ms
+     × /no-existe (404) incluye nosniff, protección de framing y CSP restrictiva 8ms
+     × /v1/no-existe (404) incluye nosniff, protección de framing y CSP restrictiva 8ms
+     × GET /docs responde la interfaz en HTML y permite cargar sus scripts 9ms
+     × GET /docs/json devuelve el contrato 9ms
+     × cada operación del contrato existe en la API 12ms
+     × cada ruta /v1 y /health de la API está en el contrato 9ms
+     × el ejemplo de POST /v1/auth/login inicia sesión con los datos de demo 10ms
+     × / devuelve index.html con una CSP que permite sus scripts 15ms
+     × /jobs/job_x devuelve index.html con una CSP que permite sus scripts 13ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 32 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| test/unit/config.test.ts > loadEnv > aplica valores por defecto seguros
+AssertionError: expected { PORT: 4000, HOST: '0.0.0.0', …(10) } to match object { DEMO_AUTH: false, …(3) }
+(11 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "AUTH_RATE_LIMIT_MAX": 10,
+-   "DEMO_AUTH": false,
+-   "DEV_EMAILS": false,
+-   "TRUST_PROXY": 0,
++   "DEMO_AUTH": true,
+  }
+
+ ❯ test/unit/config.test.ts:10:17
+      8|     const env = loadEnv({ JWT_SECRET: SECRET });
+      9|     expect(env).toMatchObject({ PORT: 4000, HOST: '0.0.0.0', STORAGE: …
+     10|     expect(env).toMatchObject({ DEMO_AUTH: false, DEV_EMAILS: false, A…
+       |                 ^
+     11|     expect(env.WEB_DIST).toBeUndefined();
+     12|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/32]⎯
+
+ FAIL  |unit| test/unit/config.test.ts > loadEnv > convierte DEV_EMAILS, AUTH_RATE_LIMIT_MAX, TRUST_PROXY y WEB_DIST
+AssertionError: expected { PORT: 4000, HOST: '0.0.0.0', …(10) } to match object { DEMO_AUTH: true, …(4) }
+(11 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "AUTH_RATE_LIMIT_MAX": 3,
+    "DEMO_AUTH": true,
+-   "DEV_EMAILS": true,
+-   "TRUST_PROXY": 1,
+-   "WEB_DIST": "/srv/web",
+  }
+
+ ❯ test/unit/config.test.ts:24:17
+     22|       JWT_SECRET: SECRET, DEMO_AUTH: 'true', DEV_EMAILS: 'true', AUTH_…
+     23|     });
+     24|     expect(env).toMatchObject({ DEMO_AUTH: true, DEV_EMAILS: true, AUT…
+       |                 ^
+     25|   });
+     26|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/32]⎯
+
+ FAIL  |unit| test/unit/config.test.ts > loadEnv > rechaza DEV_EMAILS=si
+ FAIL  |unit| test/unit/config.test.ts > loadEnv > rechaza AUTH_RATE_LIMIT_MAX=0
+ FAIL  |unit| test/unit/config.test.ts > loadEnv > rechaza AUTH_RATE_LIMIT_MAX=2.5
+ FAIL  |unit| test/unit/config.test.ts > loadEnv > rechaza TRUST_PROXY=-1
+ FAIL  |unit| test/unit/config.test.ts > loadEnv > rechaza TRUST_PROXY=1.5
+AssertionError: expected [Function] to throw an error
+
+- Expected:
+null
+
++ Received:
+undefined
+
+ ❯ test/unit/config.test.ts:34:65
+     32|     ['TRUST_PROXY', '1.5'],
+     33|   ])('rechaza %s=%s', (key, value) => {
+     34|     expect(() => loadEnv({ JWT_SECRET: SECRET, [key]: value })).toThro…
+       |                                                                 ^
+     35|   });
+     36|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/32]⎯
+
+ FAIL  |unit| test/unit/db-cli.test.ts > db.js seed > NODE_ENV=production con ALLOW_DEMO_SEED=undefined → se rechaza sin conectarse
+ FAIL  |unit| test/unit/db-cli.test.ts > db.js seed > NODE_ENV=production con ALLOW_DEMO_SEED=false → se rechaza sin conectarse
+ FAIL  |unit| test/unit/db-cli.test.ts > db.js seed > NODE_ENV=production con ALLOW_DEMO_SEED=1 → se rechaza sin conectarse
+AssertionError: expected 'AggregateError' to match /ALLOW_DEMO_SEED/
+
+- Expected:
+/ALLOW_DEMO_SEED/
+
++ Received:
+"AggregateError"
+
+ ❯ test/unit/db-cli.test.ts:15:31
+     13|     vi.stubEnv('NODE_ENV', 'production');
+     14|     vi.stubEnv('ALLOW_DEMO_SEED', allow);
+     15|     expect(await seedError()).toMatch(/ALLOW_DEMO_SEED/);
+       |                               ^
+     16|   });
+     17|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/32]⎯
+
+ FAIL  |http| test/http/email-templates.test.ts > vista previa de correos simulados > DEV_EMAILS=false con DEMO_AUTH=true → mismo estado en la bandeja y en la vista previa
+AssertionError: expected 200 to be 404 // Object.is equality
+
+- Expected
++ Received
+
+- 404
++ 200
+
+ ❯ test/http/email-templates.test.ts:112:72
+    110|     try {
+    111|       await email.send({ to: 'candidata@example.com', subject: 'NexoTa…
+    112|       expect((await app.inject({ url: '/v1/dev/emails' })).statusCode)…
+       |                                                                        ^
+    113|       expect((await app.inject({ url: '/v1/dev/emails/0/html' })).stat…
+    114|     } finally {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/32]⎯
+
+ FAIL  |http| test/http/email-templates.test.ts > vista previa de correos simulados > DEV_EMAILS=true con DEMO_AUTH=false → mismo estado en la bandeja y en la vista previa
+AssertionError: expected 404 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 404
+
+ ❯ test/http/email-templates.test.ts:112:72
+    110|     try {
+    111|       await email.send({ to: 'candidata@example.com', subject: 'NexoTa…
+    112|       expect((await app.inject({ url: '/v1/dev/emails' })).statusCode)…
+       |                                                                        ^
+    113|       expect((await app.inject({ url: '/v1/dev/emails/0/html' })).stat…
+    114|     } finally {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/32]⎯
+
+ FAIL  |http| test/http/platform-hardening.test.ts > límite de intentos de autenticación > login: al superar el límite responde 429 y otra IP sigue pasando
+AssertionError: expected 401 to be 429 // Object.is equality
+
+- Expected
++ Received
+
+- 429
++ 401
+
+ ❯ test/http/platform-hardening.test.ts:55:32
+     53|
+     54|     const blocked = await post(app, url, payload(LIMIT));
+     55|     expect(blocked.statusCode).toBe(429);
+       |                                ^
+     56|     expect(String(blocked.headers['content-type'])).toMatch(/^applicat…
+     57|     expect(blocked.json().type).toMatch(/\/rate-limited$/);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/32]⎯
+
+ FAIL  |http| test/http/platform-hardening.test.ts > límite de intentos de autenticación > login de demo: al superar el límite responde 429 y otra IP sigue pasando
+AssertionError: expected 200 to be 429 // Object.is equality
+
+- Expected
++ Received
+
+- 429
++ 200
+
+ ❯ test/http/platform-hardening.test.ts:55:32
+     53|
+     54|     const blocked = await post(app, url, payload(LIMIT));
+     55|     expect(blocked.statusCode).toBe(429);
+       |                                ^
+     56|     expect(String(blocked.headers['content-type'])).toMatch(/^applicat…
+     57|     expect(blocked.json().type).toMatch(/\/rate-limited$/);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/32]⎯
+
+ FAIL  |http| test/http/platform-hardening.test.ts > límite de intentos de autenticación > registro de candidato: al superar el límite responde 429 y otra IP sigue pasando
+ FAIL  |http| test/http/platform-hardening.test.ts > límite de intentos de autenticación > registro de empleador: al superar el límite responde 429 y otra IP sigue pasando
+AssertionError: expected 201 to be 429 // Object.is equality
+
+- Expected
++ Received
+
+- 429
++ 201
+
+ ❯ test/http/platform-hardening.test.ts:55:32
+     53|
+     54|     const blocked = await post(app, url, payload(LIMIT));
+     55|     expect(blocked.statusCode).toBe(429);
+       |                                ^
+     56|     expect(String(blocked.headers['content-type'])).toMatch(/^applicat…
+     57|     expect(blocked.json().type).toMatch(/\/rate-limited$/);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/32]⎯
+
+ FAIL  |http| test/http/platform-hardening.test.ts > límite de intentos de autenticación > bloquea aunque la contraseña ya sea correcta
+AssertionError: expected 200 to be 429 // Object.is equality
+
+- Expected
++ Received
+
+- 429
++ 200
+
+ ❯ test/http/platform-hardening.test.ts:67:60
+     65|     const { app } = await start({ authRateLimitMax: LIMIT });
+     66|     for (let i = 0; i < LIMIT; i++) await post(app, LOGIN, badLogin);
+     67|     expect((await post(app, LOGIN, goodLogin)).statusCode).toBe(429);
+       |                                                            ^
+     68|   });
+     69|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/32]⎯
+
+ FAIL  |http| test/http/platform-hardening.test.ts > límite de intentos de autenticación > cuenta cada ruta por separado y no afecta a /health ni a /v1/jobs
+AssertionError: expected 401 to be 429 // Object.is equality
+
+- Expected
++ Received
+
+- 429
++ 401
+
+ ❯ test/http/platform-hardening.test.ts:73:59
+     71|     const { app } = await start({ authRateLimitMax: LIMIT });
+     72|     for (let i = 0; i < LIMIT; i++) await post(app, LOGIN, badLogin);
+     73|     expect((await post(app, LOGIN, badLogin)).statusCode).toBe(429);
+       |                                                           ^
+     74|     expect((await post(app, '/v1/auth/demo-login', { email: 'candidata…
+     75|     for (let i = 0; i < LIMIT + 2; i++) {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/32]⎯
+
+ FAIL  |http| test/http/platform-hardening.test.ts > límite de intentos de autenticación > sin authRateLimitMax el límite es 10
+AssertionError: expected 401 to be 429 // Object.is equality
+
+- Expected
++ Received
+
+- 429
++ 401
+
+ ❯ test/http/platform-hardening.test.ts:84:59
+     82|     const { app } = await start({ authRateLimitMax: undefined });
+     83|     for (let i = 0; i < 10; i++) expect((await post(app, LOGIN, badLog…
+     84|     expect((await post(app, LOGIN, badLogin)).statusCode).toBe(429);
+       |                                                           ^
+     85|   });
+     86|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/32]⎯
+
+ FAIL  |http| test/http/platform-hardening.test.ts > límite de intentos de autenticación > trustProxy=undefined: cambiar X-Forwarded-For no evita el límite
+ FAIL  |http| test/http/platform-hardening.test.ts > límite de intentos de autenticación > trustProxy=0: cambiar X-Forwarded-For no evita el límite
+AssertionError: expected 401 to be 429 // Object.is equality
+
+- Expected
++ Received
+
+- 429
++ 401
+
+ ❯ test/http/platform-hardening.test.ts:90:85
+     88|     const { app } = await start({ authRateLimitMax: LIMIT, trustProxy …
+     89|     for (let i = 0; i < LIMIT; i++) await post(app, LOGIN, badLogin, {…
+     90|     expect((await post(app, LOGIN, badLogin, { xff: '198.51.100.99' })…
+       |                                                                                     ^
+     91|   });
+     92|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/32]⎯
+
+ FAIL  |http| test/http/platform-hardening.test.ts > límite de intentos de autenticación > trustProxy=1: cuenta por la última IP (la del proxy), no por las que falsifica el cliente
+AssertionError: expected 401 to be 429 // Object.is equality
+
+- Expected
++ Received
+
+- 429
++ 401
+
+ ❯ test/http/platform-hardening.test.ts:98:98
+     96|       expect((await post(app, LOGIN, badLogin, { xff: `198.51.100.${i …
+     97|     }
+     98|     expect((await post(app, LOGIN, badLogin, { xff: '198.51.100.99, 20…
+       |                                                                                                  ^
+     99|     // Otro cliente detrás del mismo proxy no hereda el bloqueo, ni si…
+    100|     expect((await post(app, LOGIN, badLogin, { xff: '203.0.113.8' })).…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/32]⎯
+
+ FAIL  |http| test/http/platform-hardening.test.ts > cabeceras de seguridad > /health (200) incluye nosniff, protección de framing y CSP restrictiva
+ FAIL  |http| test/http/platform-hardening.test.ts > cabeceras de seguridad > /no-existe (404) incluye nosniff, protección de framing y CSP restrictiva
+ FAIL  |http| test/http/platform-hardening.test.ts > cabeceras de seguridad > /v1/no-existe (404) incluye nosniff, protección de framing y CSP restrictiva
+AssertionError: expected undefined to be 'nosniff' // Object.is equality
+
+- Expected:
+"nosniff"
+
++ Received:
+undefined
+
+ ❯ test/http/platform-hardening.test.ts:115:49
+    113|     const csp = String(r.headers['content-security-policy']);
+    114|     expect(r.statusCode).toBe(status);
+    115|     expect(r.headers['x-content-type-options']).toBe('nosniff');
+       |                                                 ^
+    116|     expect(r.headers['x-frame-options'] !== undefined || /frame-ancest…
+    117|     expect(csp).toContain("default-src 'none'");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/32]⎯
+
+ FAIL  |http| test/http/platform-hardening.test.ts > contrato OpenAPI navegable y fiel > GET /docs responde la interfaz en HTML y permite cargar sus scripts
+AssertionError: expected 404 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 404
+
+ ❯ test/http/platform-hardening.test.ts:152:26
+    150|       r = await app.inject({ url: new URL(String(r.headers.location), …
+    151|     }
+    152|     expect(r.statusCode).toBe(200);
+       |                          ^
+    153|     expect(String(r.headers['content-type'])).toMatch(/^text\/html/);
+    154|     expect(r.body).toMatch(/swagger-ui/i);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/32]⎯
+
+ FAIL  |http| test/http/platform-hardening.test.ts > contrato OpenAPI navegable y fiel > GET /docs/json devuelve el contrato
+AssertionError: expected 404 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 404
+
+ ❯ test/http/platform-hardening.test.ts:161:26
+    159|     const { app } = await start();
+    160|     const r = await app.inject({ url: '/docs/json' });
+    161|     expect(r.statusCode).toBe(200);
+       |                          ^
+    162|     expect(Object.keys((r.json() as Contract).paths)).toContain(LOGIN);
+    163|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/32]⎯
+
+ FAIL  |http| test/http/platform-hardening.test.ts > contrato OpenAPI navegable y fiel > cada operación del contrato existe en la API
+AssertionError: app.swagger() debe publicar el contrato: expected undefined to be type of 'function'
+
+Expected: "function"
+Received: "undefined"
+
+ ❯ contractOf test/http/platform-hardening.test.ts:138:62
+    136|   await app.ready();
+    137|   const { swagger } = app as unknown as { swagger?: () => unknown };
+    138|   expect(swagger, 'app.swagger() debe publicar el contrato').toBeTypeO…
+       |                                                              ^
+    139|   return swagger!.call(app) as Contract;
+    140| }
+ ❯ test/http/platform-hardening.test.ts:167:36
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/32]⎯
+
+ FAIL  |http| test/http/platform-hardening.test.ts > contrato OpenAPI navegable y fiel > cada ruta /v1 y /health de la API está en el contrato
+AssertionError: app.swagger() debe publicar el contrato: expected undefined to be type of 'function'
+
+Expected: "function"
+Received: "undefined"
+
+ ❯ contractOf test/http/platform-hardening.test.ts:138:62
+    136|   await app.ready();
+    137|   const { swagger } = app as unknown as { swagger?: () => unknown };
+    138|   expect(swagger, 'app.swagger() debe publicar el contrato').toBeTypeO…
+       |                                                              ^
+    139|   return swagger!.call(app) as Contract;
+    140| }
+ ❯ test/http/platform-hardening.test.ts:181:39
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/32]⎯
+
+ FAIL  |http| test/http/platform-hardening.test.ts > contrato OpenAPI navegable y fiel > el ejemplo de POST /v1/auth/login inicia sesión con los datos de demo
+AssertionError: app.swagger() debe publicar el contrato: expected undefined to be type of 'function'
+
+Expected: "function"
+Received: "undefined"
+
+ ❯ contractOf test/http/platform-hardening.test.ts:138:62
+    136|   await app.ready();
+    137|   const { swagger } = app as unknown as { swagger?: () => unknown };
+    138|   expect(swagger, 'app.swagger() debe publicar el contrato').toBeTypeO…
+       |                                                              ^
+    139|   return swagger!.call(app) as Contract;
+    140| }
+ ❯ test/http/platform-hardening.test.ts:187:22
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/32]⎯
+
+ FAIL  |http| test/http/platform-hardening.test.ts > SPA servida por la API (webDist) > / devuelve index.html con una CSP que permite sus scripts
+ FAIL  |http| test/http/platform-hardening.test.ts > SPA servida por la API (webDist) > /jobs/job_x devuelve index.html con una CSP que permite sus scripts
+AssertionError: expected 404 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 404
+
+ ❯ test/http/platform-hardening.test.ts:212:26
+    210|     const { app } = await startWithSpa();
+    211|     const r = await app.inject({ url, headers: { accept: 'text/html' }…
+    212|     expect(r.statusCode).toBe(200);
+       |                          ^
+    213|     expect(String(r.headers['content-type'])).toMatch(/^text\/html/);
+    214|     expect(r.body).toBe(INDEX);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/32]⎯
+
+
+ Test Files  4 failed | 14 passed (18)
+      Tests  32 failed | 294 passed (326)
+   Start at  21:52:01
+   Duration  2.75s (transform 1.98s, setup 0ms, import 4.76s, tests 6.95s, environment 1ms)
+

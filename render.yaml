@@ -1,0 +1,20 @@
+# Blueprint de Render para la demo pública (docs/20-despliegue.md). Un contenedor, sin base de datos, datos sintéticos.
+services:
+  - type: web
+    name: nexotalent-demo
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.demo
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DEMO_AUTH # solo porque es una demo con cuentas sintéticas; en producción se deja sin definir (false)
+        value: "true"
+      # Sin verificar en Render: si hay una CDN delante, varios visitantes compartirían IP. Ver docs/20, paso 5.
+      - key: TRUST_PROXY
+        value: uniquelocal
+      - key: AUTH_RATE_LIMIT_MAX # holgado hasta comprobar lo anterior
+        value: "60"
